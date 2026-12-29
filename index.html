@@ -27,24 +27,35 @@ small{color:#889;display:block;margin-top:4px}
 #bg img,#bg video{width:100%;height:100%;object-fit:cover;opacity:.5}
 #cv{position:absolute;inset:0;touch-action:none}
 /* YouTubeプレイヤー: 200x200px以上。この上には何も重ねない */
-#ytbox{position:absolute;left:0;top:0;width:220px;height:200px;background:#000}
+#ytbox{position:absolute;left:0;top:0;width:200px;height:200px;background:#000}
 #hud{position:absolute;right:8px;top:8px;text-align:right;pointer-events:none;text-shadow:0 0 4px #000}
 #score{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 #combo{font-size:34px;font-weight:700;margin-top:4px}
-#pauseBtn{position:absolute;right:8px;bottom:12px;padding:8px 14px}
+#pauseBtn{position:absolute;right:8px;top:118px;padding:8px 14px}
 #panel{position:absolute;top:8px;bottom:8px;right:8px;left:8px;overflow:auto;background:rgba(14,17,34,.95);border-radius:12px;padding:12px;text-align:center;-webkit-overflow-scrolling:touch}
 #panel button{margin:4px}
 #panel p{margin:6px 0}
 #panel .rot{display:none;color:#ffe66d;font-weight:700}
 @media (orientation:portrait){#panel .rot{display:block}}
-.yt #panel{left:228px}
+.yt #panel{left:208px}
 @media (orientation:portrait){.yt #panel{left:0;right:0;top:208px}}
+/* 見た目 */
+#setup h1{font-size:26px;font-weight:800;letter-spacing:.04em;background:linear-gradient(90deg,#5ff6ff,#b48cff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent}
+body{background:radial-gradient(120% 80% at 50% 0,#1b1c4a,#07081a 70%) fixed #07081a}
+button{background:linear-gradient(135deg,#3fd0ff,#7a5cff 55%,#d54fd0);font-weight:700;border-radius:999px;box-shadow:0 0 14px rgba(125,92,255,.45)}
+button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,190,255,.45)}
+#panel{background:rgba(12,14,38,.92);border:1px solid rgba(130,190,255,.5);box-shadow:0 0 24px rgba(100,120,255,.35) inset}
+#score{font-size:24px;font-style:italic;text-shadow:0 0 10px #4cc9ff}
+#combo{font-size:42px;font-weight:800;font-style:italic;line-height:1;text-shadow:0 0 14px #c77dff,0 0 4px #000}
+#combo small{font-size:11px;letter-spacing:.3em;color:#dcd0ff;margin:0}
+#combo.pop{animation:pop .18s ease-out}
+@keyframes pop{from{transform:scale(1.35)}to{transform:scale(1)}}
 </style>
 </head>
 <body>
 
 <div id="setup">
-  <h1>マイ音ゲー(第1段階)</h1>
+  <h1>マイ音ゲー(第1段階 v3)</h1>
   <div class="seg">
     <button id="mYt">YouTube</button>
     <button id="mFile" class="sub">音源ファイル</button>
@@ -71,6 +82,7 @@ small{color:#889;display:block;margin-top:4px}
   <label for="adj">判定補正(ms): <span id="adjV"></span></label>
   <input type="range" id="adj" min="-300" max="300" step="5">
   <small>いつも遅れて判定されるなら+、早いなら−。結果画面に目安が出ます。</small>
+  <label><input type="checkbox" id="calm"> 光の演出を控えめにする</label>
   <p><button id="go" style="width:100%">プレイ画面へ</button></p>
   <p id="msg" role="alert" style="color:#f99"></p>
 </div>
@@ -91,13 +103,14 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 function save(){ try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} }
 function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
+  $("calm").checked = cfg.calm;
   setMode(cfg.mode);
 }
 function setMode(m){
@@ -112,7 +125,7 @@ $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
-  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value);
+  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked;
 }
 
 function videoId(s){
@@ -164,7 +177,7 @@ async function createYtSource(id){
   };
   await new Promise(ok => {
     player = new YT.Player("yt", {
-      width:220, height:200, videoId:id,
+      width:200, height:200, videoId:id,
       playerVars:{playsinline:1, rel:0, origin:location.origin},
       events:{
         onReady: ok,
@@ -240,7 +253,7 @@ function generateChart({bpm, offset, from, to}){
 }
 
 /* ===== ゲーム本体 ===== */
-let source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
+let sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
     sum = 0, counts = {}, errors = [], fx = null, press = Array(LANES).fill(0), raf = 0, taps = [], seekTarget = 0, seekAt = 0;
 
 $("go").onclick = async () => {
@@ -319,7 +332,7 @@ function tapSync(){
 }
 
 function resetScore(){
-  head = 0; combo = 0; maxCombo = 0; sum = 0; errors = []; fx = null;
+  head = 0; combo = 0; maxCombo = 0; sum = 0; errors = []; fx = null; sparks = []; flash.fill(-1e9);
   counts = {PERFECT:0, GREAT:0, GOOD:0, MISS:0}; hud();
 }
 function start(){
@@ -387,15 +400,18 @@ $("pauseBtn").onclick = pause;
 document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
 
 /* ===== 判定 ===== */
-function judge(name, weight, color){
+function judge(name, weight, color, lane){
   counts[name]++;
   if (name === "MISS") combo = 0; else { combo++; maxCombo = Math.max(maxCombo, combo); sum += weight; }
   fx = {name, color, at:performance.now()};
+  if (name !== "MISS" && lane !== undefined) burst(lane, color);
   hud();
 }
 function hud(){
   $("score").textContent = notes.length ? Math.round(1e6*sum/notes.length).toLocaleString() : "0";
-  $("combo").textContent = combo > 1 ? combo : "";
+  const c = $("combo");
+  c.innerHTML = combo > 1 ? combo + "<small>COMBO</small>" : "";
+  c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
 }
 function hit(lane, t){
   t -= cfg.adj/1000;
@@ -404,7 +420,7 @@ function hit(lane, t){
     if (d < -WIN[2][1]) break;
     if (n.done || n.lane !== lane || d > WIN[2][1]) continue;
     const w = WIN.find(w => Math.abs(d) <= w[1]);
-    n.done = true; errors.push(d); judge(w[0], w[2], w[3]);
+    n.done = true; errors.push(d); judge(w[0], w[2], w[3], lane);
     return;
   }
 }
@@ -417,11 +433,11 @@ function resize(){
   if (!W || !H) return;
   cv.width = W*r; cv.height = H*r; cv.style.width = W+"px"; cv.style.height = H+"px";
   g.setTransform(r,0,0,r,0,0);
-  const th = 12, judgeY = H - Math.max(44, H*.14);
+  const th = 8, judgeY = H - Math.max(62, H*.2);
   let bh = Math.min(W/2 - 8, 340), cx = W/2;
   if (cfg.mode === "yt" && W > H){
-    // レーンがプレイヤー(右端220px/下端200px)に重ならない幅と中心を計算
-    const P = 228, k = Math.min(1, 208/H);
+    // レーンがプレイヤー(右端200px/下端200px)に重ならない幅と中心を計算
+    const P = 206, k = Math.min(1, 200/H);
     bh = Math.min(300, (W - 8 - P - th*(1-k))/(1+k));
     cx = Math.min(Math.max(W/2, P + th + (bh - th)*k), W - 8 - bh);
   }
@@ -435,35 +451,156 @@ function quad(i, y1, y2, inset){
   g.moveTo(lx(i+inset,y1), y1); g.lineTo(lx(i+1-inset,y1), y1);
   g.lineTo(lx(i+1-inset,y2), y2); g.lineTo(lx(i+inset,y2), y2); g.closePath(); g.fill();
 }
-function draw(t){
-  const {W, H, judgeY} = geo, now = performance.now();
-  g.clearRect(0,0,W,H);
-  g.fillStyle = "rgba(10,12,40,.72)";
-  for (let i = 0; i < LANES; i++) quad(i, 0, H, 0);
-  for (let i = 0; i < LANES; i++){
-    const a = 1 - (now - press[i])/180;
-    if (a > 0){ g.fillStyle = `rgba(150,130,255,${a*.55})`; quad(i, judgeY*.55, H, 0); }
+/* ===== 演出(すべてcanvas内。プレイヤーには重ならない) ===== */
+const glow = (x, y, r, color) => {
+  const gr = g.createRadialGradient(x,y,0,x,y,r);
+  gr.addColorStop(0, color); gr.addColorStop(1, "rgba(0,0,0,0)");
+  g.fillStyle = gr; g.fillRect(x-r, y-r, r*2, r*2);
+};
+function burst(lane, color){
+  const y = geo.judgeY, x = (lx(lane,y) + lx(lane+1,y))/2, now = performance.now();
+  flash[lane] = now;
+  const n = cfg.calm ? 5 : 16;
+  for (let i = 0; i < n; i++){
+    const a = -Math.PI*(.05 + .9*Math.random()), v = 80 + Math.random()*220;
+    sparks.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, at:now, color, s:2 + Math.random()*3});
   }
-  g.strokeStyle = "rgba(190,190,255,.5)"; g.lineWidth = 1;
-  for (let i = 0; i <= LANES; i++){ g.beginPath(); g.moveTo(lx(i,0),0); g.lineTo(lx(i,H),H); g.stroke(); }
-  g.strokeStyle = "#d9b3ff"; g.lineWidth = 4;
-  g.beginPath(); g.moveTo(lx(0,judgeY), judgeY); g.lineTo(lx(LANES,judgeY), judgeY); g.stroke();
-
+  sparks.push({ring:true, x, y, at:now, color});
+  if (sparks.length > 200) sparks.splice(0, sparks.length - 200);
+}
+// ライブ会場風の背景(オリジナル)。テンポに合わせて明るさが脈打つ
+function drawStage(now, pulse){
+  const {W, H, cx} = geo, k = cfg.calm ? .35 : 1, sec = now/1000;
+  if (!$("bg").firstChild){
+    const sky = g.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,"#050620"); sky.addColorStop(.6,"#141250"); sky.addColorStop(1,"#1d0b35");
+    g.fillStyle = sky; g.fillRect(0,0,W,H);
+    glow(cx, H*.05, H*.9, `rgba(70,120,255,${.28 + .2*pulse*k})`);
+  }
+  g.save(); g.globalCompositeOperation = "lighter";
+  // スポットライト
+  const cols = ["80,220,255","150,110,255","255,90,200","90,150,255"];
+  for (let i = 0; i < 6; i++){
+    const x = W*(i + .5)/6, sway = cfg.calm ? 0 : Math.sin(sec*(.5 + i%3*.17) + i*1.9)*W*.18;
+    const gr = g.createLinearGradient(x,0,x+sway,H*.9);
+    gr.addColorStop(0, `rgba(${cols[i%4]},${(.2 + .2*pulse)*k})`); gr.addColorStop(1, `rgba(${cols[i%4]},0)`);
+    g.fillStyle = gr; g.beginPath(); g.moveTo(x-3,0); g.lineTo(x+3,0);
+    g.lineTo(x+sway+38,H*.9); g.lineTo(x+sway-38,H*.9); g.closePath(); g.fill();
+  }
+  // レーザー
+  if (!cfg.calm){
+    g.lineWidth = 1.2;
+    for (let i = 0; i < 5; i++) for (const d of [-1,1]){
+      const a = .25 + i*.22 + Math.sin(sec*.6 + i)*.12;
+      g.strokeStyle = `rgba(90,240,255,${.1 + .22*pulse})`;
+      g.beginPath(); g.moveTo(cx, H*.02); g.lineTo(cx + d*Math.cos(a)*W, H*.02 + Math.sin(a)*W); g.stroke();
+    }
+  }
+  g.restore();
+  // 照明のトラス
+  g.fillStyle = "rgba(190,220,255,.7)";
+  for (let x = 14; x < W; x += 34){ g.beginPath(); g.arc(x, 4, 1.6 + pulse*k, 0, 7); g.fill(); }
+  // 客席とペンライト
+  for (let i = 0, x = 6; x < W; i++, x += 19){
+    const hy = H - 10 - (i*37 % 17), lift = cfg.calm ? 0 : pulse*5;
+    g.strokeStyle = `rgba(${cols[i%4]},.85)`; g.lineWidth = 3; g.lineCap = "round";
+    const tilt = cfg.calm ? 0 : Math.sin(sec*2 + i*.7)*6;
+    g.beginPath(); g.moveTo(x+6, hy-6-lift); g.lineTo(x+6+tilt, hy-22-lift); g.stroke();
+    g.fillStyle = "#04040c";
+    g.beginPath(); g.arc(x, hy, 8, 0, 7); g.fill(); g.fillRect(x-12, hy+6, 24, H-hy);
+  }
+  g.lineCap = "butt";
+}
+function draw(t){
+  const {W, H, judgeY, cx} = geo, now = performance.now();
+  let pulse = 0;
+  if (source && source.isPlaying()){
+    const beat = 60/cfg.bpm, ph = ((((t - cfg.offset)/beat) % 1) + 1) % 1;
+    pulse = Math.pow(1 - ph, 3);
+  }
+  g.clearRect(0,0,W,H);
+  drawStage(now, pulse);
+  // レーン
+  const floor = g.createLinearGradient(0,0,0,H);
+  floor.addColorStop(0,"rgba(30,40,110,.55)"); floor.addColorStop(1,"rgba(6,6,26,.9)");
+  g.fillStyle = floor;
+  for (let i = 0; i < LANES; i++) quad(i, 0, H, 0);
+  g.save(); g.globalCompositeOperation = "lighter";
+  for (let i = 0; i < LANES; i++){
+    const a = Math.max(1 - (now - press[i])/220, 1 - (now - flash[i])/300);
+    if (a > 0){
+      const gr = g.createLinearGradient(0, judgeY*.15, 0, judgeY);
+      gr.addColorStop(0,"rgba(80,200,255,0)"); gr.addColorStop(1,`rgba(140,190,255,${a*.7})`);
+      g.fillStyle = gr; quad(i, judgeY*.15, judgeY, .02);
+    }
+  }
+  g.restore();
+  for (let i = 0; i <= LANES; i++){
+    const edge = i === 0 || i === LANES;
+    g.strokeStyle = edge ? `rgba(120,230,255,${.7 + .3*pulse})` : "rgba(160,180,255,.28)";
+    g.lineWidth = edge ? 3 : 1;
+    g.beginPath(); g.moveTo(lx(i,0),0); g.lineTo(lx(i,H),H); g.stroke();
+  }
+  // 押す位置のパッド
+  for (let i = 0; i < LANES; i++){
+    const a = Math.max(0, 1 - (now - press[i])/180);
+    const gr = g.createLinearGradient(0, judgeY-24, 0, judgeY+36);
+    gr.addColorStop(0,"rgba(90,200,255,.12)"); gr.addColorStop(.4,`rgba(150,130,255,${.55 + a*.45})`);
+    gr.addColorStop(1,`rgba(230,90,220,${.2 + a*.7})`);
+    g.fillStyle = gr; quad(i, judgeY - 24, judgeY + 36, .025);
+    g.fillStyle = "#fff"; g.font = "bold 14px -apple-system,sans-serif"; g.textAlign = "center";
+    g.fillText(i + 1, (lx(i, judgeY+22) + lx(i+1, judgeY+22))/2, judgeY + 27);
+  }
+  // 判定ライン(ネオン)
+  for (const [w, c] of [[14,"rgba(120,160,255,.25)"],[7,"rgba(150,220,255,.5)"],[3,"#fff"]]){
+    g.strokeStyle = c; g.lineWidth = w;
+    g.beginPath(); g.moveTo(lx(0,judgeY), judgeY); g.lineTo(lx(LANES,judgeY), judgeY); g.stroke();
+  }
+  // ノーツ
   if (state === "playing"){
     const approach = 2.4 - cfg.speed*.2;
     for (let i = head; i < notes.length; i++){
       const n = notes[i], p = 1 - (n.t - t)/approach;
       if (p < 0) break;
       if (n.done) continue;
-      const f = p/(p + (1-p)*3.5), y = judgeY*f, h = 4 + 14*f;
+      const f = p/(p + (1-p)*3.5), y = judgeY*f, h = 6 + 20*f;
       if (y > H) continue;
-      g.fillStyle = "#ffb35c"; quad(n.lane, y - h/2, y + h/2, .06);
-      g.fillStyle = "#fff"; quad(n.lane, y - 1, y + 1, .1);
+      g.fillStyle = "rgba(60,220,255,.3)"; quad(n.lane, y - h*.85, y + h*.85, 0);
+      const gr = g.createLinearGradient(0, y-h/2, 0, y+h/2);
+      gr.addColorStop(0,"#fff"); gr.addColorStop(.3,"#7ff4ff"); gr.addColorStop(.7,"#2f8cff"); gr.addColorStop(1,"#b9e9ff");
+      g.fillStyle = gr; quad(n.lane, y - h/2, y + h/2, .05);
+      g.fillStyle = "#fff"; quad(n.lane, y - 1.2, y + 1.2, .14);
     }
   }
+  // ヒットエフェクト
+  g.save(); g.globalCompositeOperation = "lighter";
+  sparks = sparks.filter(s => now - s.at < 500);
+  for (const s of sparks){
+    const age = (now - s.at)/1000, a = 1 - age/.5;
+    g.globalAlpha = a;
+    if (s.ring){
+      g.strokeStyle = s.color; g.lineWidth = 1 + 4*a;
+      g.beginPath(); g.ellipse(s.x, s.y, 16 + age*130, 6 + age*45, 0, 0, 7); g.stroke();
+      glow(s.x, s.y, 46, s.color);
+    } else {
+      g.fillStyle = s.color; const x = s.x + s.vx*age, y = s.y + s.vy*age + 250*age*age;
+      g.save(); g.translate(x,y); g.rotate(age*9); g.fillRect(-s.s, -s.s/3, s.s*2, s.s*.66); g.fillRect(-s.s/3, -s.s, s.s*.66, s.s*2); g.restore();
+    }
+  }
+  g.restore();
+  // 判定文字
   if (fx && now - fx.at < 450){
-    g.fillStyle = fx.color; g.font = "bold 28px -apple-system,sans-serif"; g.textAlign = "center";
-    g.fillText(fx.name, geo.cx, judgeY - 46);
+    const age = (now - fx.at)/450, z = 1 + Math.max(0, .35 - age*2);
+    g.save(); g.translate(cx, judgeY - 56); g.scale(z, z); g.globalAlpha = Math.min(1, (1-age)*2);
+    let fill = fx.color;
+    if (fx.name === "PERFECT"){
+      fill = g.createLinearGradient(-80,0,80,0);
+      ["#7ff6ff","#fff6a0","#ff9be0"].forEach((c,i) => fill.addColorStop(i/2, c));
+    }
+    g.font = "italic 900 32px -apple-system,sans-serif"; g.textAlign = "center";
+    g.lineWidth = 5; g.strokeStyle = "rgba(20,10,60,.85)"; g.strokeText(fx.name, 0, 0);
+    g.fillStyle = fill; g.fillText(fx.name, 0, 0);
+    g.restore();
   }
 }
 function loop(){
@@ -490,10 +627,10 @@ cv.addEventListener("pointerdown", e => {
   e.preventDefault();
   if (state !== "playing") return;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (y < geo.H*.4) return;
+  if (y < geo.H*.35) return;
   // 指の高さでのレーン境界を使う
   const u = (x - lx(0,y))/(lx(LANES,y) - lx(0,y))*LANES;
-  if (u < -.5 || u >= LANES + .5) return;
+  // 外側にはみ出して押しても、端のレーンとして扱う
   const lane = Math.max(0, Math.min(LANES-1, Math.floor(u)));
   press[lane] = performance.now();
   hit(lane, source.time() - Math.max(0, performance.now() - e.timeStamp)/1000);
