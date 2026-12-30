@@ -19,6 +19,7 @@ button{padding:10px 16px;border-radius:8px;border:0;background:#5b5be0;color:#ff
 button.sub{background:#333a5c}
 button:disabled{opacity:.4}
 .seg{display:flex;gap:8px}.seg button{flex:1}
+#diffs{gap:6px}#diffs button{padding:10px 2px;font-size:13px}
 .row{display:flex;gap:8px}.row>*{flex:1}
 small{color:#889;display:block;margin-top:4px}
 [hidden]{display:none!important}
@@ -55,7 +56,7 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
 <body>
 
 <div id="setup">
-  <h1>マイ音ゲー(第1段階 v3)</h1>
+  <h1>マイ音ゲー(第2段階)</h1>
   <div class="seg">
     <button id="mYt">YouTube</button>
     <button id="mFile" class="sub">音源ファイル</button>
@@ -73,6 +74,8 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
     <input type="file" id="bgFile" accept="image/*,video/*">
   </div>
 
+  <label>難易度</label>
+  <div class="seg" id="diffs"><button>EASY</button><button>NORMAL</button><button>HARD</button><button>EXPERT</button></div>
   <div class="row">
     <div><label for="bpm">BPM</label><input type="number" id="bpm" step="0.01" min="40" max="300"></div>
     <div><label for="offset">1拍目の位置(秒)</label><input type="number" id="offset" step="0.01" min="0"></div>
@@ -103,14 +106,26 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
-function save(){ try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} }
+// BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
+function songKey(){
+  if (cfg.mode === "yt"){ const id = videoId(cfg.url); return id && "yt:" + id; }
+  const f = $("audio").files[0]; return f ? "file:" + f.name : null;
+}
+if (!cfg.songs){ cfg.songs = {}; const id = videoId(cfg.url); if (id) cfg.songs["yt:" + id] = {bpm:cfg.bpm, offset:cfg.offset}; }
+function loadSong(){
+  const k = songKey(), r = k && cfg.songs[k];
+  cfg.bpm = r ? r.bpm : (Number($("bpm").value) || 158); cfg.offset = r ? r.offset : 0;
+  $("bpm").value = cfg.bpm; $("offset").value = cfg.offset;
+}
+function save(){ const k = songKey(); if (k) cfg.songs[k] = {bpm:cfg.bpm, offset:cfg.offset}; try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} }
 function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
   $("calm").checked = cfg.calm;
+  setDiff(cfg.diff);
   setMode(cfg.mode);
 }
 function setMode(m){
@@ -118,8 +133,15 @@ function setMode(m){
   $("ytSet").hidden = m !== "yt"; $("fileSet").hidden = m !== "file";
   $("mYt").className = m === "yt" ? "" : "sub"; $("mFile").className = m === "file" ? "" : "sub";
 }
-$("mYt").onclick = () => setMode("yt");
-$("mFile").onclick = () => setMode("file");
+function setDiff(d){
+  cfg.diff = d;
+  for (const b of $("diffs").children) b.className = b.textContent === d ? "" : "sub";
+}
+for (const b of $("diffs").children) b.onclick = () => setDiff(b.textContent);
+$("mYt").onclick = () => { setMode("yt"); cfg.url = $("url").value.trim(); loadSong(); };
+$("mFile").onclick = () => { setMode("file"); loadSong(); };
+$("url").onchange = () => { cfg.url = $("url").value.trim(); loadSong(); };
+$("audio").onchange = loadSong;
 $("speed").oninput = e => $("speedV").textContent = e.target.value;
 $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
@@ -238,22 +260,47 @@ function setBackground(file){
 }
 
 /* ===== 譜面生成(将来は音声解析AIの出力に差し替え可能) =====
-   出力: [{t:秒, lane:0-5, type:"tap"}] */
-function generateChart({bpm, offset, from, to}){
-  const beat = 60/bpm, notes = [];
-  let seed = Math.round(bpm*100 + offset*100) || 1;
-  const rnd = n => { seed = (seed*48271) % 2147483647; return seed % n; };
-  const patterns = [[0,3,1,4,2,5],[2,3,1,4,0,5],[0,1,2,3,4,5,4,3],[1,4,1,4,2,3,2,3],[5,4,3,2,1,0]];
-  let pat = [], i = 0;
-  for (let k = Math.max(0, Math.ceil((from - offset)/beat)); offset + k*beat <= to; k++){
-    if (i >= pat.length){ pat = patterns[rnd(patterns.length)]; i = 0; }
-    notes.push({t: offset + k*beat, lane: pat[i++], type:"tap"});
+   出力: [{t:秒, lane:0-5, type:"tap"|"flick"|"hold", end:秒(holdのみ)}]
+   左(0-2)は左手、右(3-5)は右手。指2本で必ず取れる配置にする */
+const STYLE = {
+  // rhythms: 1小節=16マス中で叩く位置
+  EASY:   {rhythms:[[0,8]], hold:0, flick:0, chord:0},
+  NORMAL: {rhythms:[[0,4,8,12]], hold:.3, flick:0, chord:0},
+  HARD:   {rhythms:[[0,4,6,8,12,14],[0,2,4,8,10,12],[0,4,8,10,12,14]], hold:.3, flick:.25, chord:.6},
+  EXPERT: {rhythms:[[0,2,4,6,8,10,12,13,14,15],[0,2,3,4,8,10,11,12,14],[0,4,6,7,8,10,12,14]], hold:.35, flick:.35, chord:.8}
+};
+function generateChart({bpm, offset, from, to, diff}){
+  const unit = 60/bpm/4, st = STYLE[diff] || STYLE.NORMAL, notes = [];
+  let seed = Math.round(bpm*100 + offset*100) + diff.length*7919 || 1;
+  const rnd = () => { seed = (seed*48271) % 2147483647; return seed/2147483647; };
+  const first = Math.max(0, Math.ceil((from - offset)/unit - 1e-6));
+  let hand = 0, busy = null, last = [1,4], prev = [-99,-99];
+  const lane = h => { let l; do l = h*3 + Math.floor(rnd()*3); while (l === last[h]); return last[h] = l; };
+  for (let bar = Math.floor(first/16); offset + bar*16*unit <= to; bar++){
+    const rhythm = st.rhythms[Math.floor(rnd()*st.rhythms.length)];
+    for (const pos of rhythm){
+      const k = bar*16 + pos, t = offset + k*unit;
+      if (k < first || t > to) continue;
+      if (busy && k > busy.until) busy = null;
+      let h = busy ? 1 - busy.hand : hand;
+      if (k - prev[h] < 2) continue;              // 片手の16分連打はしない
+      const n = {t, lane:lane(h), type:"tap"};
+      let chord = false;
+      // 長押し(長さ2拍)
+      if (!busy && pos % 8 === 0 && rnd() < st.hold && t + 8*unit <= to){
+        n.type = "hold"; n.end = t + 8*unit; busy = {hand:h, until:k + 10};
+      } else if (pos % 4 === 0 && rnd() < st.flick) n.type = "flick";
+      else if (!busy && pos === 0 && rnd() < st.chord && k - prev[1-h] >= 2) chord = true;
+      notes.push(n); prev[h] = k; hand = 1 - h;
+      if (chord){ notes.push({t, lane:lane(1-h), type:"tap"}); prev[1-h] = k; }
+    }
   }
   return notes;
 }
 
 /* ===== ゲーム本体 ===== */
-let sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
+const pointers = new Map();
+let total = 0, sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
     sum = 0, counts = {}, errors = [], fx = null, press = Array(LANES).fill(0), raf = 0, taps = [], seekTarget = 0, seekAt = 0;
 
 $("go").onclick = async () => {
@@ -307,7 +354,7 @@ function ready(){
 }
 function info(extra){
   const el = $("info");
-  if (el) el.textContent = `BPM ${cfg.bpm} / 1拍目 ${cfg.offset.toFixed(2)}秒` + (extra ? " / " + extra : "");
+  if (el) el.textContent = `${cfg.diff} / BPM ${cfg.bpm} / 1拍目 ${cfg.offset.toFixed(2)}秒` + (extra ? " / " + extra : "");
 }
 function setStart(){
   cfg.offset = Math.round(Math.max(0, source.time())*100)/100; save(); taps = []; info("設定しました");
@@ -332,7 +379,7 @@ function tapSync(){
 }
 
 function resetScore(){
-  head = 0; combo = 0; maxCombo = 0; sum = 0; errors = []; fx = null; sparks = []; flash.fill(-1e9);
+  head = 0; pointers.clear(); combo = 0; maxCombo = 0; sum = 0; errors = []; fx = null; sparks = []; flash.fill(-1e9);
   counts = {PERFECT:0, GREAT:0, GOOD:0, MISS:0}; hud();
 }
 function start(){
@@ -351,7 +398,8 @@ function run(from){
 function onSeekDone(){
   if (!notes.length){
     const d = source.duration();
-    notes = generateChart({bpm:cfg.bpm, offset:cfg.offset, from:Math.max(cfg.offset, seekTarget + 2), to:d - 1});
+    notes = generateChart({bpm:cfg.bpm, offset:cfg.offset, from:Math.max(cfg.offset, seekTarget + 2), to:d - 1, diff:cfg.diff});
+    total = notes.reduce((a,n) => a + (n.type === "hold" ? 2 : 1), 0);
     if (!notes.length){ source.pause(); ready(); return info("1拍目の位置が曲の長さを超えています"); }
   }
   state = "playing"; $("panel").hidden = true; $("pauseBtn").hidden = false;
@@ -364,17 +412,24 @@ function pause(){
   if (state !== "playing" && state !== "seeking") return;
   const t = source.time();
   state = "paused"; source.pause();
+  // 長押し中に止めた分はGREAT扱い
+  for (const n of notes) if (n.holding) endHold(n, WIN[1]);
+  pointers.clear();
   panel("<p>一時停止中</p>", [["再開", () => run(Math.max(0, t - 2))], ["やり直し", start, "sub"], ["設定に戻る", quit, "sub"]]);
 }
 function finish(){
   if (state === "result") return;
   state = "result"; source.pause();
   // 演奏しきれなかったノーツはMISS扱い
-  for (const n of notes) if (!n.done){ n.done = true; counts.MISS++; }
+  for (const n of notes){
+    if (!n.done) counts.MISS++;
+    if (n.type === "hold" && !n.tail) counts.MISS++;
+    n.done = n.tail = true; n.holding = false;
+  }
   const avg = errors.length ? Math.round(errors.reduce((a,b)=>a+b,0)/errors.length*1000) : 0;
   const tip = errors.length >= 10 && Math.abs(avg) >= 20
     ? `<p>判定補正の目安: ${Math.max(-300, Math.min(300, cfg.adj + avg))}ms(今は${cfg.adj}ms)</p>` : "";
-  panel(`<p><b>結果</b> ${$("score").textContent}点 / 最大コンボ ${maxCombo}</p>
+  panel(`<p><b>結果(${cfg.diff})</b> ${$("score").textContent}点 / 最大コンボ ${maxCombo}</p>
     <p>PERFECT ${counts.PERFECT} / GREAT ${counts.GREAT}<br>GOOD ${counts.GOOD} / MISS ${counts.MISS}</p>
     <p>平均のズレ ${avg > 0 ? "+" : ""}${avg}ms(+は遅め)</p>${tip}`,
     [["もう一度", start], ["設定に戻る", quit, "sub"]]);
@@ -408,22 +463,32 @@ function judge(name, weight, color, lane){
   hud();
 }
 function hud(){
-  $("score").textContent = notes.length ? Math.round(1e6*sum/notes.length).toLocaleString() : "0";
+  $("score").textContent = notes.length ? Math.round(1e6*sum/total).toLocaleString() : "0";
   const c = $("combo");
   c.innerHTML = combo > 1 ? combo + "<small>COMBO</small>" : "";
   c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
 }
-function hit(lane, t){
-  t -= cfg.adj/1000;
+const windowOf = d => WIN.find(w => Math.abs(d) <= w[1]);
+// そのレーンで今押せる一番古いノーツ
+function find(lane, t){
   for (let i = head; i < notes.length; i++){
     const n = notes[i], d = t - n.t;
     if (d < -WIN[2][1]) break;
-    if (n.done || n.lane !== lane || d > WIN[2][1]) continue;
-    const w = WIN.find(w => Math.abs(d) <= w[1]);
-    n.done = true; errors.push(d); judge(w[0], w[2], w[3], lane);
-    return;
+    if (!n.done && n.lane === lane && d <= WIN[2][1]) return n;
   }
+  return null;
 }
+function strike(n, t){
+  const w = windowOf(t - n.t);
+  if (!w) return;
+  n.done = true; errors.push(t - n.t); judge(w[0], w[2], w[3], n.lane);
+}
+function endHold(n, w){
+  if (n.tail) return;
+  n.tail = true; n.holding = false;
+  if (w) judge(w[0], w[2], w[3], n.lane); else judge("MISS", 0, "#ff7b8a");
+}
+const inputTime = e => source.time() - Math.max(0, performance.now() - e.timeStamp)/1000 - cfg.adj/1000;
 
 /* ===== 描画(遠近レーン) ===== */
 const cv = $("cv"), g = cv.getContext("2d");
@@ -511,6 +576,46 @@ function drawStage(now, pulse){
   }
   g.lineCap = "butt";
 }
+function drawNotes(t){
+  const {judgeY, H} = geo, approach = 2.4 - cfg.speed*.2;
+  const yAt = time => { const p = Math.max(0, 1 - (time - t)/approach); return judgeY*p/(p + (1-p)*3.5); };
+  let before = null;
+  for (let i = head; i < notes.length; i++){
+    const n = notes[i];
+    if (n.t - t > approach) break;
+    const f = yAt(n.t)/judgeY, y = judgeY*f, h = 6 + 20*f;
+    if (n.type === "hold" && !n.tail){
+      const bottom = n.holding ? judgeY : Math.min(H, y), top = Math.min(bottom, yAt(n.end));
+      g.fillStyle = n.holding ? "rgba(90,255,190,.65)" : "rgba(60,220,160,.4)";
+      quad(n.lane, top, bottom, .14);
+      g.fillStyle = "#b8ffe0"; quad(n.lane, top - 2, top + 3, .08);
+      if (n.holding){ g.fillStyle = "#fff"; quad(n.lane, judgeY - 6, judgeY + 6, .05); }
+    }
+    if (n.done || y > H) continue;
+    // 同時押しは線で結ぶ
+    if (before && before.t === n.t){
+      g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.beginPath();
+      g.moveTo((lx(before.lane,y) + lx(before.lane+1,y))/2, y); g.lineTo((lx(n.lane,y) + lx(n.lane+1,y))/2, y); g.stroke();
+    }
+    before = n;
+    const c = n.type === "flick" ? ["rgba(255,90,190,.35)","#ff9ad5","#ff2f9a"]
+            : n.type === "hold"  ? ["rgba(80,255,180,.3)","#9dffd2","#12c98a"]
+            :                      ["rgba(60,220,255,.3)","#7ff4ff","#2f8cff"];
+    g.fillStyle = c[0]; quad(n.lane, y - h*.85, y + h*.85, 0);
+    const gr = g.createLinearGradient(0, y-h/2, 0, y+h/2);
+    gr.addColorStop(0,"#fff"); gr.addColorStop(.3,c[1]); gr.addColorStop(.7,c[2]); gr.addColorStop(1,"#fff");
+    g.fillStyle = gr; quad(n.lane, y - h/2, y + h/2, .05);
+    g.fillStyle = "#fff"; quad(n.lane, y - 1.2, y + 1.2, .14);
+    if (n.type === "flick"){           // 上向きの矢印
+      const x = (lx(n.lane,y) + lx(n.lane+1,y))/2, w = (lx(n.lane+1,y) - lx(n.lane,y))*.24;
+      g.lineJoin = "round";
+      for (const [lw, col] of [[h*.55,"#fff"],[h*.3,"#ff4fae"]]){
+        g.strokeStyle = col; g.lineWidth = lw;
+        for (const up of [h*1.0, h*1.7]){ g.beginPath(); g.moveTo(x-w, y-up+w*.4); g.lineTo(x, y-up-w*.2); g.lineTo(x+w, y-up+w*.4); g.stroke(); }
+      }
+    }
+  }
+}
 function draw(t){
   const {W, H, judgeY, cx} = geo, now = performance.now();
   let pulse = 0;
@@ -557,21 +662,7 @@ function draw(t){
     g.beginPath(); g.moveTo(lx(0,judgeY), judgeY); g.lineTo(lx(LANES,judgeY), judgeY); g.stroke();
   }
   // ノーツ
-  if (state === "playing"){
-    const approach = 2.4 - cfg.speed*.2;
-    for (let i = head; i < notes.length; i++){
-      const n = notes[i], p = 1 - (n.t - t)/approach;
-      if (p < 0) break;
-      if (n.done) continue;
-      const f = p/(p + (1-p)*3.5), y = judgeY*f, h = 6 + 20*f;
-      if (y > H) continue;
-      g.fillStyle = "rgba(60,220,255,.3)"; quad(n.lane, y - h*.85, y + h*.85, 0);
-      const gr = g.createLinearGradient(0, y-h/2, 0, y+h/2);
-      gr.addColorStop(0,"#fff"); gr.addColorStop(.3,"#7ff4ff"); gr.addColorStop(.7,"#2f8cff"); gr.addColorStop(1,"#b9e9ff");
-      g.fillStyle = gr; quad(n.lane, y - h/2, y + h/2, .05);
-      g.fillStyle = "#fff"; quad(n.lane, y - 1.2, y + 1.2, .14);
-    }
-  }
+  if (state === "playing") drawNotes(t);
   // ヒットエフェクト
   g.save(); g.globalCompositeOperation = "lighter";
   sparks = sparks.filter(s => now - s.at < 500);
@@ -611,15 +702,16 @@ function loop(){
     if (source.isPlaying() && t >= seekTarget - .5 && t < seekTarget + 3 && performance.now() - seekAt > 300) onSeekDone();
   } else if (state === "playing"){
     const jt = t - cfg.adj/1000;
-    while (head < notes.length){
-      const n = notes[head];
-      if (!n.done){
-        if (jt - n.t <= WIN[2][1]) break;
+    for (let i = head; i < notes.length && notes[i].t <= jt + WIN[2][1]; i++){
+      const n = notes[i];
+      if (!n.done && jt - n.t > WIN[2][1]){
         n.done = true; judge("MISS", 0, "#ff7b8a");
+        if (n.type === "hold") endHold(n, null);
       }
-      head++;
+      if (n.holding && jt >= n.end) endHold(n, WIN[0]);
     }
-    if (head >= notes.length && notes.length && t > notes[notes.length-1].t + 1) finish();
+    while (head < notes.length && notes[head].done && (notes[head].type !== "hold" || notes[head].tail)) head++;
+    if (head >= notes.length && notes.length && t > (notes[notes.length-1].end || notes[notes.length-1].t) + 1) finish();
   }
   draw(t);
 }
@@ -628,13 +720,37 @@ cv.addEventListener("pointerdown", e => {
   if (state !== "playing") return;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (y < geo.H*.35) return;
-  // 指の高さでのレーン境界を使う
+  // 指の高さでのレーン境界を使う。外側は端のレーン扱い
   const u = (x - lx(0,y))/(lx(LANES,y) - lx(0,y))*LANES;
-  // 外側にはみ出して押しても、端のレーンとして扱う
   const lane = Math.max(0, Math.min(LANES-1, Math.floor(u)));
   press[lane] = performance.now();
-  hit(lane, source.time() - Math.max(0, performance.now() - e.timeStamp)/1000);
+  const p = {lane, y:e.clientY, note:null, flicked:false};
+  pointers.set(e.pointerId, p);
+  try { cv.setPointerCapture(e.pointerId); } catch(err){}
+  const t = inputTime(e), n = find(lane, t);
+  if (!n || n.type === "flick") return;           // フリックは弾いた時に判定
+  strike(n, t);
+  if (n.type === "hold" && n.done){ n.holding = true; p.note = n; }
 });
+cv.addEventListener("pointermove", e => {
+  const p = pointers.get(e.pointerId);
+  if (!p || p.flicked || state !== "playing") return;
+  if (e.clientY > p.y) p.y = e.clientY;
+  if (p.y - e.clientY < 18) return;               // 上に18px以上でフリック
+  const t = inputTime(e), n = find(p.lane, t);
+  if (n && n.type === "flick"){ p.flicked = true; strike(n, t); }
+});
+function release(e){
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  pointers.delete(e.pointerId);
+  const n = p.note;
+  if (!n || !n.holding || state !== "playing") return;
+  const early = n.end - inputTime(e);
+  endHold(n, early <= 0 ? WIN[0] : windowOf(early));
+}
+cv.addEventListener("pointerup", release);
+cv.addEventListener("pointercancel", release);
 $("stage").addEventListener("touchmove", e => { if (!$("panel").contains(e.target)) e.preventDefault(); }, {passive:false});
 document.addEventListener("dblclick", e => e.preventDefault());
 
