@@ -32,9 +32,9 @@ small{color:#889;display:block;margin-top:4px}
 #hud{position:absolute;right:8px;top:8px;text-align:right;pointer-events:none;text-shadow:0 0 4px #000}
 #score{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 #combo{font-size:34px;font-weight:700;margin-top:4px}
-#pauseBtn{position:absolute;right:8px;top:118px;padding:8px 14px}
+#pauseBtn{position:absolute;right:8px;top:130px;padding:8px 14px}
 #panel{position:absolute;top:8px;bottom:8px;right:8px;left:8px;overflow:auto;background:rgba(14,17,34,.95);border-radius:12px;padding:12px;text-align:center;-webkit-overflow-scrolling:touch}
-#panel button{margin:4px}
+#panel button{margin:3px;padding:7px 14px;font-size:14px}
 #panel p{margin:6px 0}
 #panel .rot{display:none;color:#ffe66d;font-weight:700}
 @media (orientation:portrait){#panel .rot{display:block}}
@@ -51,12 +51,20 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
 #combo small{font-size:11px;letter-spacing:.3em;color:#dcd0ff;margin:0}
 #combo.pop{animation:pop .18s ease-out}
 @keyframes pop{from{transform:scale(1.35)}to{transform:scale(1)}}
+.chart{display:flex;gap:6px;align-items:center;justify-content:center}
+.chart button{font-size:13px;padding:7px 12px}
+#life{width:110px;height:8px;margin:4px 0 0 auto;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+#life i{display:block;height:100%;background:linear-gradient(90deg,#3fe0a0,#8ff)}
+#life.low i{background:linear-gradient(90deg,#ff3b6b,#ffab5c)}
+.banner{font-size:34px;font-weight:900;font-style:italic;letter-spacing:.05em;background:linear-gradient(90deg,#5ff6ff,#fff6a0,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .4s ease-out}
+.banner.fail{background:none;color:#ff6b88}
+.rank{font-size:22px;font-weight:900;color:#ffe66d}
 </style>
 </head>
 <body>
 
 <div id="setup">
-  <h1>マイ音ゲー(第2段階 v2)</h1>
+  <h1>マイ音ゲー(第5段階)</h1>
   <div class="seg">
     <button id="mYt">YouTube</button>
     <button id="mFile" class="sub">音源ファイル</button>
@@ -90,16 +98,23 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
   <label for="adj">判定補正(ms): <span id="adjV"></span></label>
   <input type="range" id="adj" min="-300" max="300" step="5">
   <small>いつも遅れて判定されるなら+、早いなら−。結果画面に目安が出ます。</small>
+  <label for="shift">ノーツが出るタイミング(ms): <span id="shiftV"></span></label>
+  <input type="range" id="shift" min="-200" max="200" step="10">
+  <small>曲よりノーツが早いと感じたら+、遅いと感じたら−。</small>
+  <label><input type="checkbox" id="nofail"> 練習モード(ミスが続いても終了しない)</label>
   <label><input type="checkbox" id="calm"> 光の演出を控えめにする</label>
   <p><button id="go" style="width:100%">プレイ画面へ</button></p>
   <p id="msg" role="alert" style="color:#f99"></p>
+  <label>保存した譜面のバックアップ</label>
+  <div class="row"><button id="exp" class="sub">書き出し</button><button id="imp" class="sub">読み込み</button></div>
+  <input type="file" id="impFile" accept=".json,application/json" hidden>
 </div>
 
 <div id="stage" hidden>
   <div id="bg"></div>
   <canvas id="cv"></canvas>
   <div id="ytbox"><div id="yt"></div></div>
-  <div id="hud"><div id="score">0</div><div id="combo"></div></div>
+  <div id="hud"><div id="score">0</div><div id="life"><i></i></div><div id="combo"></div></div>
   <button id="pauseBtn" class="sub">一時停止</button>
   <div id="panel"></div>
 </div>
@@ -111,7 +126,7 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 // BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
@@ -130,6 +145,7 @@ function save(){ const k = songKey(); if (k) cfg.songs[k] = {bpm:cfg.bpm, offset
 function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
+  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail;
   $("calm").checked = cfg.calm; $("auto").checked = cfg.auto; $("sabi").value = cfg.sabi || "";
   setDiff(cfg.diff);
   setMode(cfg.mode);
@@ -149,11 +165,12 @@ $("mFile").onclick = () => { setMode("file"); loadSong(); };
 $("url").onchange = () => { cfg.url = $("url").value.trim(); loadSong(); };
 $("audio").onchange = loadSong;
 $("speed").oninput = e => $("speedV").textContent = e.target.value;
+$("shift").oninput = e => $("shiftV").textContent = e.target.value;
 $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
-  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
+  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
 }
 
 function videoId(s){
@@ -290,9 +307,14 @@ function random(seed){ return () => { seed = (seed*48271) % 2147483647; return s
 function arrange(events, rnd){
   const notes = [], prev = [-99,-99], last = [1,4];
   let hand = 0, busy = null, step = 1;
-  const lane = (h, stair) => {
+  // 2小節ごとに形を変える: 0ばらばら 1階段 2交互 3左右対称
+  const lane = (h, e) => {
+    const pat = e.stair ? 1 : [0,1,0,2,0,3][Math.floor(e.k/32) % 6];
     let l = last[h];
-    if (stair){ if (l + step > h*3 + 2 || l + step < h*3) step = -step; l += step; }
+    if (pat === 1){ if (l + step > h*3 + 2 || l + step < h*3) step = -step; l += step; }
+    else if (e.tone !== undefined) l = h*3 + e.tone;
+    else if (pat === 2) l = h*3 + (l % 3 === 0 ? 2 : 0);
+    else if (pat === 3 && h === 1) l = 5 - last[0];
     else do l = h*3 + Math.floor(rnd()*3); while (l === last[h]);
     return last[h] = l;
   };
@@ -300,14 +322,14 @@ function arrange(events, rnd){
     if (busy && e.k > busy.until) busy = null;
     const h = busy ? 1 - busy.hand : hand;
     if (e.k - prev[h] < 2) continue;
-    const n = {t:e.t, lane:lane(h, e.stair), type:e.type};
+    const n = {t:e.t, lane:lane(h, e), type:e.type};
     if (n.type === "hold"){
       if (busy) n.type = "tap";
       else { n.end = e.end; busy = {hand:h, until:e.k + e.len + 2}; }
     }
     notes.push(n); prev[h] = e.k; hand = 1 - h;
     if (e.chord && !busy && n.type !== "hold" && e.k - prev[1-h] >= 2){
-      notes.push({t:e.t, lane:lane(1-h), type:n.type}); prev[1-h] = e.k;
+      notes.push({t:e.t, lane:lane(1-h, e), type:n.type}); prev[1-h] = e.k;
     }
   }
   return notes;
@@ -384,6 +406,7 @@ function analyze(buffer, hint){
   const re = new Float64Array(N), im = new Float64Array(N), old = new Float64Array(N/2);
   const win = Float64Array.from({length:N}, (_,i) => .5 - .5*Math.cos(2*Math.PI*i/N));
   const lowBin = Math.ceil(160/(sr/N));
+  const b0 = Math.ceil(200/(sr/N)), M = Math.floor(3000/(sr/N)) - b0, mags = new Float32Array(frames*M);
   for (let f = 0; f < frames; f++){
     let power = 0;
     for (let i = 0; i < N; i++){ const v = x[f*HOP + i] || 0; re[i] = v*win[i]; im[i] = 0; power += v*v; }
@@ -392,6 +415,7 @@ function analyze(buffer, hint){
     for (let b = 1; b < N/2; b++){
       const m = Math.log1p(10*Math.hypot(re[b], im[b])), d = Math.max(0, m - old[b]);
       old[b] = m; flux[f] += d; if (b <= lowBin) low[f] += d;
+      if (b >= b0 && b < b0 + M) mags[f*M + b - b0] = m;
     }
   }
   // 周りの平均を引いて、音の立ち上がりだけを残す
@@ -404,7 +428,28 @@ function analyze(buffer, hint){
     }
     return out;
   };
-  const env = peaks(flux), kick = peaks(low);
+  // 時間方向の中央値を取るとドラムが消え、歌や楽器の伸びる音が残る
+  const harm = new Float32Array(frames*M), R = 7, box = new Float32Array(R*2 + 1);
+  for (let b = 0; b < M; b++) for (let f = 0; f < frames; f++){
+    let c = 0;
+    for (let j = Math.max(0, f-R); j <= Math.min(frames-1, f+R); j++){
+      const v = mags[j*M + b]; let i = c++;
+      while (i > 0 && box[i-1] > v){ box[i] = box[i-1]; i--; }
+      box[i] = v;
+    }
+    harm[f*M + b] = box[c >> 1];
+  }
+  const hflux = new Float32Array(frames), tone = new Float32Array(frames), sus = new Float32Array(frames);
+  for (let f = 0; f < frames; f++){
+    let e = 0, w = 0;
+    for (let b = 0; b < M; b++){
+      const v = harm[f*M + b]; e += v; w += v*v*b;
+      if (f >= 3) hflux[f] += Math.max(0, v - harm[(f-3)*M + b]);
+    }
+    let p = 0; for (let b = 0; b < M; b++) p += harm[f*M + b]**2;
+    sus[f] = e; tone[f] = p ? w/p : 0;
+  }
+  const env = peaks(flux), kick = peaks(low), mel = peaks(hflux);
   const beatEnv = env.map((v,i) => v + 3*kick[i]);
   // テンポと拍の位置: 周期で折りたたんで、一番そろう所を探す
   const BINS = 96;
@@ -434,23 +479,33 @@ function analyze(buffer, hint){
   const bpm = Math.round(best.bpm*100)/100, beat = 60/bpm;
   const lag = (N*.7)/sr;                           // 解析の窓による時刻のずれを補正
   const offset = ((fold(bpm).phase + lag) % beat + beat) % beat;
-  return {bpm, offset:Math.round(offset*1000)/1000, env, kick, loud, fps, lag, duration:buffer.duration};
+  return {bpm, offset:Math.round(offset*1000)/1000, env, kick, mel, tone, sus, loud, fps, lag, duration:buffer.duration};
 }
 // 解析結果から譜面を作る。音が鳴った所にノーツを置き、音量で静か/普通/サビを分ける
 function chartFromAudio(an, diff, sabi){
-  const {env, kick, loud, fps, lag} = an, unit = 60/an.bpm/4, st = LEVELS[diff] || LEVELS.NORMAL;
+  const {env, kick, mel, tone, sus, loud, fps, lag} = an, unit = 60/an.bpm/4, st = LEVELS[diff] || LEVELS.NORMAL;
   const rnd = random(Math.round(an.bpm*100) + diff.length*7919 || 1), ranges = parseRanges(sabi);
   const frame = t => Math.round((t - lag)*fps);
-  const peak = (arr, t) => {
-    let m = 0;
-    for (let i = Math.max(0, frame(t - unit*.4)); i <= Math.min(arr.length-1, frame(t + unit*.4)); i++) m = Math.max(m, arr[i]);
-    return m;
+  const peak = (arr, t, r) => {
+    let m = 0, at = -1;
+    for (let i = Math.max(0, frame(t - r)); i <= Math.min(arr.length-1, frame(t + r)); i++) if (arr[i] > m){ m = arr[i]; at = i; }
+    return {v:m, at};
   };
+  const top = arr => { const v = Array.from(arr).filter(x => x > 0).sort((a,b) => a-b); return v[Math.floor(v.length*.95)] || 1; };
+  const nd = top(env), nk = top(kick), nm = top(mel);
   const slots = [];
   for (let k = 0; an.offset + k*unit < an.duration - 1; k++){
     const t = an.offset + k*unit;
-    slots.push({k, t, s:peak(env, t), low:peak(kick, t)});
+    const d = peak(env, t, unit*.4), m = peak(mel, t, unit*.4);
+    slots.push({k, t, d:Math.min(1.5, d.v/nd), m:Math.min(1.5, m.v/nm), low:Math.min(1.5, peak(kick, t, unit*.4).v/nk),
+      tone:tone[Math.max(0, Math.min(tone.length-1, frame(t + .08)))], sus:sus[Math.max(0, Math.min(sus.length-1, frame(t + .08)))]});
   }
+  const susMid = slots.map(s => s.sus).sort((a,b) => a-b)[slots.length >> 1] || 0;
+  // 実際の音の位置が少しずれていたら、そちらに合わせる
+  const snap = sl => {
+    const p = peak(env, sl.t, .04);
+    return p.v/nd > .35 ? p.at/fps + lag : sl.t;
+  };
   // 小節の頭 = 低音が一番強い拍
   let head0 = 0, bestLow = -1;
   for (let b = 0; b < 4; b++){
@@ -458,7 +513,6 @@ function chartFromAudio(an, diff, sabi){
     for (const sl of slots) if (sl.k % 16 === b*4) v += sl.low;
     if (v > bestLow){ bestLow = v; head0 = b*4; }
   }
-  const sorted = slots.map(s => s.s).sort((a,b) => a-b), floor = (sorted[Math.floor(sorted.length*.75)] || 0)*.35;
   const bars = [];
   for (const sl of slots){
     const i = Math.floor((sl.k - head0 + 16)/16);
@@ -483,21 +537,27 @@ function chartFromAudio(an, diff, sabi){
       const c = climax[climax.length-1];
       if (c && t0 - c[1] < unit*2) c[1] = t1; else climax.push([t0, t1]);
     }
-    const weight = sl => { const p = (sl.k - head0 + 16) % 16; return sl.s*(p % 4 === 0 ? 1.35 : p % 2 === 0 ? 1.1 : .85); };
+    // 静かな部分や普通の部分は歌・メロディー、サビはドラムも強く追う
+    const strength = sl => level === 2 ? Math.max(sl.m*.9, sl.d*.85, sl.low*.8) : Math.max(sl.m, sl.d*.55, sl.low*.5);
+    const weight = sl => { const p = (sl.k - head0 + 16) % 16; return strength(sl)*(p % 4 === 0 ? 1.2 : p % 2 === 0 ? 1.08 : .92); };
     const chosen = [];
     for (const sl of [...bar.slots].sort((a,b) => weight(b) - weight(a))){
       if (chosen.length >= st.count[level]) break;
-      if (sl.s <= floor || sl.t < 1.5 || chosen.some(o => Math.abs(o.k - sl.k) < st.gap)) continue;
+      if (strength(sl) < .22 || sl.t < 1.5 || chosen.some(o => Math.abs(o.k - sl.k) < st.gap)) continue;
       chosen.push(sl);
     }
-    const accents = new Set([...chosen].sort((a,b) => (b.low + b.s) - (a.low + a.s)).slice(0, Math.floor(st.chord[level] + rnd())));
+    const accents = new Set([...chosen].sort((a,b) => (b.low + b.m + b.d) - (a.low + a.m + a.d)).slice(0, Math.floor(st.chord[level] + rnd())));
     chosen.sort((a,b) => a.k - b.k);
+    const pitches = chosen.map(c => c.tone).sort((a,b) => a-b);   // 音が高いほど右側のレーン
     chosen.forEach((sl, i) => {
-      const e = {k:sl.k, t:sl.t, type:"tap", chord:accents.has(sl), stair:level === 2 && bi % 4 === 3};
+      const e = {k:sl.k, t:snap(sl), type:"tap", chord:accents.has(sl), stair:level === 2 && bi % 4 === 3,
+        tone:Math.min(2, Math.floor(pitches.indexOf(sl.tone)*3/pitches.length))};
       const next = i + 1 < chosen.length ? chosen[i+1].k : (Math.floor((sl.k - head0 + 16)/16)*16 + head0);
       const room = next - sl.k;
-      if (room >= 6 && level > 0 && rnd() < st.hold*2){
-        e.type = "hold"; e.len = Math.min(8, room - 2); e.end = sl.t + e.len*unit; e.chord = false;
+      let ring = 0;
+      while (ring < Math.min(12, room - 2) && slots[sl.k + ring + 1] && slots[sl.k + ring + 1].sus > sl.sus*.75) ring++;
+      if (ring >= 4 && sl.sus > susMid && rnd() < st.hold*2.2){
+        e.type = "hold"; e.len = ring; e.end = e.t + ring*unit; e.chord = false;
       } else if (rnd() < st.flick && (e.chord || i === chosen.length - 1)) e.type = "flick";
       events.push(e);
     });
@@ -505,9 +565,78 @@ function chartFromAudio(an, diff, sabi){
   return {notes:arrange(events, rnd), climax};
 }
 
+/* ===== 譜面の保存 ===== */
+const CKEY = "myOtogeCharts";
+function loadCharts(){ try { return JSON.parse(localStorage.getItem(CKEY)) || {}; } catch(e){ return {}; } }
+function storeCharts(c){ try { localStorage.setItem(CKEY, JSON.stringify(c)); return true; } catch(e){ return false; } }
+// 読み込んだデータは形を確認してから使う
+function cleanChart(c){
+  const num = v => typeof v === "number" && isFinite(v) && v >= 0;
+  const list = (Array.isArray(c && c.notes) ? c.notes : []).filter(n => n && num(n.t) && Number.isInteger(n.lane) && n.lane >= 0 && n.lane < 6 &&
+      ["tap","flick","hold"].includes(n.type) && (n.type !== "hold" || (num(n.end) && n.end > n.t)))
+    .map(n => n.type === "hold" ? {t:n.t, lane:n.lane, type:n.type, end:n.end} : {t:n.t, lane:n.lane, type:n.type})
+    .sort((a,b) => a.t - b.t);
+  return list.length ? {id:String(c.id || Date.now()), name:String(c.name || "譜面").slice(0,40), notes:list,
+    climax:(Array.isArray(c.climax) ? c.climax : []).filter(r => Array.isArray(r) && num(r[0]) && num(r[1]))} : null;
+}
+function addChart(name, list, hot){
+  const all = loadCharts(), k = songKey(), d = new Date();
+  const c = cleanChart({id:Date.now(), name:`${name} ${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`, notes:list, climax:hot});
+  if (!c || !k) return null;
+  (all[k] = all[k] || []).push(c);
+  return storeCharts(all) ? c : null;
+}
+// 叩いた時刻を拍にそろえる(div: 1=16分, 2=8分, 0=そのまま)
+function quantize(raw, div){
+  const u = 60/cfg.bpm/4*div, snap = t => div ? Math.max(0, cfg.offset + Math.round((t - cfg.offset)/u)*u) : t;
+  const out = [], until = Array(6).fill(-1), used = new Set();
+  for (const r of [...raw].sort((a,b) => a.t - b.t)){
+    const n = {t:snap(r.t), lane:r.lane, type:r.type};
+    if (n.type === "hold") n.end = Math.max(snap(r.end), n.t + (u*2 || .25));
+    const key = n.lane + ":" + n.t.toFixed(3);
+    if (used.has(key) || n.t <= until[n.lane] + .05) continue;
+    used.add(key); if (n.type === "hold") until[n.lane] = n.end;
+    out.push(n);
+  }
+  return out;
+}
+
+$("exp").onclick = async () => {
+  const text = JSON.stringify({app:"myOtoge", songs:cfg.songs, charts:loadCharts()});
+  const file = new File([text], "myotoge-backup.json", {type:"application/json"});
+  if (navigator.canShare && navigator.canShare({files:[file]})){
+    try { await navigator.share({files:[file]}); return; } catch(e){ if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+$("imp").onclick = () => $("impFile").click();
+$("impFile").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (data.app !== "myOtoge") throw 0;
+    const all = loadCharts();
+    let added = 0;
+    for (const [k, list] of Object.entries(data.charts || {})){
+      if (!/^(yt|file):/.test(k) || !Array.isArray(list)) continue;
+      for (const c of list.map(cleanChart)) if (c && !(all[k] || []).some(o => o.id === c.id)){ (all[k] = all[k] || []).push(c); added++; }
+    }
+    for (const [k, r] of Object.entries(data.songs || {}))
+      if (/^(yt|file):/.test(k) && !cfg.songs[k] && r && isFinite(r.bpm) && isFinite(r.offset)) cfg.songs[k] = {bpm:+r.bpm, offset:+r.offset, sabi:String(r.sabi || "")};
+    if (!storeCharts(all)) throw 0;
+    try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(err){}
+    $("msg").textContent = `${added}件の譜面を読み込みました。`;
+  } catch(err){ $("msg").textContent = "読み込めないファイルです。"; }
+  e.target.value = "";
+};
+
 /* ===== ゲーム本体 ===== */
 const pointers = new Map();
-let climax = [], total = 0, sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
+const LIFE = {PERFECT:10, GREAT:5, GOOD:0, MISS:-50};
+let shifted = false, life = 1000, chosen = null, recMode = false, rec = [], lastEnd = 0, climax = [], total = 0, sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
     sum = 0, counts = {}, errors = [], fx = null, press = Array(LANES).fill(0), raf = 0, taps = [], seekTarget = 0, seekAt = 0;
 
 $("go").onclick = async () => {
@@ -531,7 +660,7 @@ $("go").onclick = async () => {
   $("ytbox").hidden = cfg.mode !== "yt";
   setBackground(cfg.mode === "file" ? $("bgFile").files[0] : null);
   window.scrollTo(0,0);
-  resetScore(); notes = []; climax = []; state = "loading"; resize();
+  resetScore(); notes = []; climax = []; chosen = null; recMode = false; state = "loading"; resize();
   panel("<p>読み込み中…</p>", [["設定に戻る", quit]]);
   const session = ++sessionNo;
   try {
@@ -555,17 +684,66 @@ $("go").onclick = async () => {
 let sessionNo = 0;
 
 function ready(){
-  state = "ready"; taps = [];
+  state = "ready"; taps = []; recMode = false;
   const yt = cfg.mode === "yt";
   panel(
     (yt ? "<p><b>①左の動画の▶を押す</b><br>広告があれば終わるまで待ち、曲が流れたら②へ。</p>"
         : "<p>準備ができました。</p>") +
     "<p id='info'></p>",
     [[yt ? "②ゲーム開始" : "ゲーム開始", start],
+     ["タップで譜面作成", startRec, "sub"],
      ...(source.analysis ? [] : [["拍合わせ", tapSync, "sub", "tapBtn"], ["今の位置を1拍目に", setStart, "sub"]]),
      ["設定に戻る", quit, "sub"]]);
   info();
+  chartList();
 }
+// この曲の保存済み譜面(選んでから「ゲーム開始」)
+function chartList(){
+  const k = songKey(), saved = (loadCharts()[k] || []).map(cleanChart).filter(Boolean);
+  if (chosen && !saved.some(c => c.id === chosen.id)) chosen = null;
+  if (!saved.length) return;
+  const row = (label, on, pick, del) => {
+    const d = document.createElement("div"), b = document.createElement("button");
+    d.className = "chart"; b.textContent = (on ? "● " : "") + label; if (!on) b.className = "sub"; b.onclick = pick; d.appendChild(b);
+    if (del){ const x = document.createElement("button"); x.textContent = "削除"; x.className = "sub"; x.onclick = del; d.appendChild(x); }
+    $("panel").appendChild(d);
+  };
+  const p = document.createElement("p"); p.textContent = "使う譜面"; $("panel").appendChild(p);
+  row("自動生成", !chosen, () => { chosen = null; ready(); });
+  for (const c of saved) row(`${c.name} (${c.notes.length})`, chosen && chosen.id === c.id, () => { chosen = c; ready(); }, () => {
+    if (!confirm(c.name + " を削除しますか?")) return;
+    const all = loadCharts(); all[k] = all[k].filter(o => String(o.id) !== c.id); storeCharts(all); ready();
+  });
+}
+
+/* ===== タップで譜面作成 ===== */
+function startRec(){
+  if (source.isPlaying()) source.pause();
+  resetScore(); notes = []; rec = []; recMode = true;
+  run(0);
+}
+function endRec(){
+  if (state !== "recording") return;
+  const now = source.time() - cfg.adj/1000;
+  for (const p of pointers.values()) if (p.r) endPress(p, now);
+  pointers.clear(); state = "review"; source.pause(); review();
+}
+function review(msg){
+  if (!rec.length) return panel("<p>ノーツが記録されていません。</p>", [["もう一度", startRec], ["戻る", ready, "sub"]]);
+  const keep = (div, play) => () => {
+    const c = addChart("手作り", quantize(rec, div), climax);
+    if (!c) return review("保存できませんでした。空き容量やプライベートブラウズを確認してください。");
+    rec = []; recMode = false; chosen = c; play ? start() : ready();
+  };
+  panel(`<p><b>${rec.length}個</b>のノーツを記録しました</p><p>拍へのそろえ方を選んで保存</p><p style="color:#f99">${msg || ""}</p>`,
+    [["8分でそろえて遊ぶ", keep(2, true)], ["16分でそろえて遊ぶ", keep(1, true)], ["そのまま遊ぶ", keep(0, true), "sub"],
+     ["録り直す", startRec, "sub"], ["破棄", () => { rec = []; ready(); }, "sub"]]);
+}
+function endPress(p, t){
+  const r = p.r;
+  if (r.type === "tap" && t - r.t >= Math.max(.3, 60/cfg.bpm*.9)){ r.type = "hold"; r.end = t; }
+}
+
 function info(extra){
   const el = $("info");
   if (el) el.textContent = `${cfg.diff} / BPM ${cfg.bpm}` + (source.analysis ? "(解析済み)" : ` / 1拍目 ${cfg.offset.toFixed(2)}秒`) + (extra ? " / " + extra : "");
@@ -593,13 +771,13 @@ function tapSync(){
 }
 
 function resetScore(){
-  head = 0; pointers.clear(); combo = 0; maxCombo = 0; sum = 0; errors = []; fx = null; sparks = []; flash.fill(-1e9);
+  shifted = false; life = 1000; head = 0; pointers.clear(); combo = 0; maxCombo = 0; sum = 0; errors = []; fx = null; sparks = []; flash.fill(-1e9);
   counts = {PERFECT:0, GREAT:0, GOOD:0, MISS:0}; hud();
 }
 function start(){
   if (source.isPlaying()) source.pause();
-  resetScore(); notes = [];
-  const from = source.analysis ? 0 : Math.max(0, cfg.offset - 3);
+  resetScore(); notes = []; recMode = false;
+  const from = chosen ? Math.max(0, chosen.notes[0].t - 3) : source.analysis ? 0 : Math.max(0, cfg.offset - 3);
   run(from);
 }
 function run(from){
@@ -610,6 +788,14 @@ function run(from){
         [["もう一度", () => run(from)], ["設定に戻る", quit, "sub"]]);
 }
 function onSeekDone(){
+  if (recMode){
+    state = "recording"; $("panel").hidden = true; $("pauseBtn").hidden = false; $("pauseBtn").textContent = "終了";
+    return;
+  }
+  if (!notes.length && chosen){
+    notes = chosen.notes.map(n => ({...n})); climax = chosen.climax;
+    total = notes.reduce((a,n) => a + (n.type === "hold" ? 2 : 1), 0);
+  }
   if (!notes.length){
     const d = source.duration();
     if (source.analysis){
@@ -622,13 +808,21 @@ function onSeekDone(){
     total = notes.reduce((a,n) => a + (n.type === "hold" ? 2 : 1), 0);
     if (!notes.length){ source.pause(); ready(); return info("1拍目の位置が曲の長さを超えています"); }
   }
+  if (!shifted){
+    const d = cfg.shift/1000;
+    for (const n of notes){ n.t += d; if (n.end) n.end += d; }
+    shifted = true;
+  }
+  lastEnd = notes.reduce((a,n) => Math.max(a, n.end || n.t), 0);
   state = "playing"; $("panel").hidden = true; $("pauseBtn").hidden = false;
 }
 function onSourceState(s){
+  if (state === "recording" && (s === 2 || s === 0)) return endRec();
   if (state === "playing" && s === 2) pause();           // 動画側で停止された
   else if (state === "playing" && s === 0) finish();
 }
 function pause(){
+  if (state === "recording") return endRec();
   if (state !== "playing" && state !== "seeking") return;
   const t = source.time();
   state = "paused"; source.pause();
@@ -637,22 +831,31 @@ function pause(){
   pointers.clear();
   panel("<p>一時停止中</p>", [["再開", () => run(Math.max(0, t - 2))], ["やり直し", start, "sub"], ["設定に戻る", quit, "sub"]]);
 }
-function finish(){
+function finish(failed){
   if (state === "result") return;
-  state = "result"; source.pause();
-  // 演奏しきれなかったノーツはMISS扱い
+  state = "result"; source.pause(); pointers.clear();
+  // 演奏しきれなかったノーツはMISS扱い(途中終了の場合は数えない)
   for (const n of notes){
-    if (!n.done) counts.MISS++;
-    if (n.type === "hold" && !n.tail) counts.MISS++;
+    if (!failed){
+      if (!n.done) counts.MISS++;
+      if (n.type === "hold" && !n.tail) counts.MISS++;
+    }
     n.done = n.tail = true; n.holding = false;
   }
+  const score = Math.round(1e6*sum/total);
+  const rank = score >= 980000 ? "SS" : score >= 900000 ? "S" : score >= 800000 ? "A" : score >= 700000 ? "B" : score >= 500000 ? "C" : "D";
+  const title = failed ? "LIVE FAILED" : counts.PERFECT === total ? "ALL PERFECT" : counts.MISS === 0 ? "FULL COMBO" : "LIVE CLEAR";
+  if (!failed && !cfg.calm) for (let i = 0; i < LANES; i++) setTimeout(() => { if (state === "result") burst(i, ["#7ff6ff","#fff6a0","#ff9be0"][i%3]); }, i*90);
   const avg = errors.length ? Math.round(errors.reduce((a,b)=>a+b,0)/errors.length*1000) : 0;
   const tip = errors.length >= 10 && Math.abs(avg) >= 20
     ? `<p>判定補正の目安: ${Math.max(-300, Math.min(300, cfg.adj + avg))}ms(今は${cfg.adj}ms)</p>` : "";
-  panel(`<p><b>結果(${cfg.diff})</b> ${$("score").textContent}点 / 最大コンボ ${maxCombo}</p>
-    <p>PERFECT ${counts.PERFECT} / GREAT ${counts.GREAT}<br>GOOD ${counts.GOOD} / MISS ${counts.MISS}</p>
+  panel(`<div class="banner${failed ? " fail" : ""}">${title}</div>
+    <p>${failed ? "" : `<span class="rank">RANK ${rank}</span> / `}${score.toLocaleString()}点 / 最大コンボ ${maxCombo}</p>
+    <p>${cfg.diff}${cfg.nofail ? "(練習)" : ""} / PERFECT ${counts.PERFECT} / GREAT ${counts.GREAT} / GOOD ${counts.GOOD} / MISS ${counts.MISS}</p>
     <p>平均のズレ ${avg > 0 ? "+" : ""}${avg}ms(+は遅め)</p>${tip}`,
-    [["もう一度", start], ["設定に戻る", quit, "sub"]]);
+    [["もう一度", start],
+     ...(chosen ? [] : [["この譜面を保存", e => { const d = cfg.shift/1000, c = addChart("自動 " + cfg.diff, notes.map(n => ({...n, t:Math.max(0, n.t - d), end:n.end - d})), climax); e.target.textContent = c ? "保存しました" : "保存できません"; e.target.disabled = true; if (c) chosen = c; }, "sub"]]),
+     ["曲の準備画面へ", ready, "sub"], ["設定に戻る", quit, "sub"]]);
 }
 function quit(){
   sessionNo++; state = "idle"; cancelAnimationFrame(raf);
@@ -662,7 +865,7 @@ function quit(){
   showCfg();
 }
 function panel(html, buttons){
-  const p = $("panel"); p.innerHTML = "<p class='rot'>iPhoneを横向きにしてください</p>" + html; p.hidden = false; $("pauseBtn").hidden = true;
+  const p = $("panel"); p.innerHTML = "<p class='rot'>iPhoneを横向きにしてください</p>" + html; p.hidden = false; $("pauseBtn").hidden = true; $("pauseBtn").textContent = "一時停止";
   for (const [label, fn, cls, id] of buttons){
     const b = document.createElement("button");
     b.textContent = label; if (cls) b.className = cls; if (id) b.id = id;
@@ -677,6 +880,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) pause
 /* ===== 判定 ===== */
 function judge(name, weight, color, lane){
   counts[name]++;
+  life = Math.max(0, Math.min(1000, life + LIFE[name]));
   if (name === "MISS") combo = 0; else { combo++; maxCombo = Math.max(maxCombo, combo); sum += weight; }
   fx = {name, color, at:performance.now()};
   if (name !== "MISS" && lane !== undefined) burst(lane, color);
@@ -684,6 +888,8 @@ function judge(name, weight, color, lane){
 }
 function hud(){
   $("score").textContent = notes.length ? Math.round(1e6*sum/total).toLocaleString() : "0";
+  $("life").firstChild.style.width = life/10 + "%";
+  $("life").className = life <= 300 ? "low" : "";
   const c = $("combo");
   c.innerHTML = combo > 1 ? combo + "<small>COMBO</small>" : "";
   c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
@@ -890,6 +1096,10 @@ function draw(t){
   }
   // ノーツ
   if (state === "playing") drawNotes(t);
+  if (state === "recording"){
+    g.fillStyle = "#ff7b8a"; g.font = "bold 16px -apple-system,sans-serif"; g.textAlign = "center";
+    g.fillText(`● 記録中 ${rec.length}`, cx, judgeY - 90);
+  }
   // ヒットエフェクト
   g.save(); g.globalCompositeOperation = "lighter";
   sparks = sparks.filter(s => now - s.at < 500);
@@ -937,14 +1147,15 @@ function loop(){
       }
       if (n.holding && jt >= n.end) endHold(n, WIN[0]);
     }
+    if (life <= 0 && !cfg.nofail) finish(true);
     while (head < notes.length && notes[head].done && (notes[head].type !== "hold" || notes[head].tail)) head++;
-    if (head >= notes.length && notes.length && t > (notes[notes.length-1].end || notes[notes.length-1].t) + 1) finish();
+    if (head >= notes.length && notes.length && t > lastEnd + 1) finish();
   }
   draw(t);
 }
 cv.addEventListener("pointerdown", e => {
   e.preventDefault();
-  if (state !== "playing") return;
+  if (state !== "playing" && state !== "recording") return;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (y < geo.H*.35) return;
   // 指の高さでのレーン境界を使う。外側は端のレーン扱い
@@ -954,6 +1165,9 @@ cv.addEventListener("pointerdown", e => {
   const p = {lane, y:e.clientY, note:null, flicked:false};
   pointers.set(e.pointerId, p);
   try { cv.setPointerCapture(e.pointerId); } catch(err){}
+  if (state === "recording"){
+    p.r = {t:inputTime(e), lane, type:"tap"}; rec.push(p.r); burst(lane, "#7ff4ff"); return;
+  }
   const t = inputTime(e), n = find(lane, t);
   if (!n || n.type === "flick") return;           // フリックは弾いた時に判定
   strike(n, t);
@@ -961,9 +1175,10 @@ cv.addEventListener("pointerdown", e => {
 });
 cv.addEventListener("pointermove", e => {
   const p = pointers.get(e.pointerId);
-  if (!p || p.flicked || state !== "playing") return;
+  if (!p || p.flicked || (state !== "playing" && state !== "recording")) return;
   if (e.clientY > p.y) p.y = e.clientY;
   if (p.y - e.clientY < 18) return;               // 上に18px以上でフリック
+  if (p.r){ p.r.type = "flick"; p.flicked = true; return; }
   const t = inputTime(e), n = find(p.lane, t);
   if (n && n.type === "flick"){ p.flicked = true; strike(n, t); }
 });
@@ -971,6 +1186,7 @@ function release(e){
   const p = pointers.get(e.pointerId);
   if (!p) return;
   pointers.delete(e.pointerId);
+  if (p.r){ if (state === "recording") endPress(p, inputTime(e)); return; }
   const n = p.note;
   if (!n || !n.holding || state !== "playing") return;
   const early = n.end - inputTime(e);
