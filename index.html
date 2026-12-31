@@ -64,34 +64,126 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
 #edbar button{font-size:11px;padding:7px 6px;box-shadow:none;white-space:nowrap}
 .grp{display:flex;gap:2px}
 #edcv{flex:1;min-height:0;width:100%;touch-action:none}
+#hud{right:52px;top:6px}
+#pauseBtn{top:6px;right:6px;padding:6px 0;width:40px}
+#gauge{position:relative;width:150px;height:7px;margin:2px 0 12px auto;border-radius:4px;background:rgba(255,255,255,.18)}
+#gauge i{display:block;height:100%;width:0;border-radius:4px;background:linear-gradient(90deg,#3fd0ff,#b48cff,#ffe66d)}
+#gauge span{position:absolute;top:8px;transform:translateX(-50%);font-size:8px;color:#cde}
+#combo{position:absolute;right:14px;top:38%;text-align:center;pointer-events:none;font-size:46px;color:#dfe4ff}
+#combo small{display:block;font-size:12px}
+#menubg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+.screen{position:fixed;top:0;bottom:0;left:env(safe-area-inset-left);right:env(safe-area-inset-right);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;user-select:none;-webkit-user-select:none}
+h2{font-size:16px;letter-spacing:.25em;margin:0 0 8px;text-shadow:0 0 10px #4cc9ff}
+.logo{text-align:center}
+.logo b{display:block;font-size:min(9vw,54px);font-weight:900;font-style:italic;letter-spacing:.04em;background:linear-gradient(90deg,#5ff6ff,#fff,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px #5a6cff)}
+.logo span{letter-spacing:.8em;color:#cfd6ff}
+.tap{margin-top:36px;letter-spacing:.3em;animation:blink 1.4s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.ver{position:absolute;bottom:8px;right:10px;font-size:11px;color:#88a}
+.cards{display:flex;gap:16px;width:100%;max-width:620px}
+.card{flex:1;min-height:130px;border-radius:16px;transform:skewX(-4deg);background:linear-gradient(160deg,rgba(63,208,255,.35),rgba(122,92,255,.55));border:1px solid rgba(180,220,255,.7)}
+.card+.card{background:linear-gradient(160deg,rgba(122,92,255,.5),rgba(213,79,208,.45))}
+.card b{display:block;font-size:24px;margin-bottom:8px}.card span{font-size:12px;font-weight:400}
+#select{justify-content:flex-start}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;max-width:820px}
+.bar h2,.bar h1{margin:0}.bar button{padding:6px 12px;font-size:13px}
+.selbody{flex:1;min-height:0;width:100%;max-width:820px;display:flex;gap:10px;padding-top:6px}
+.left{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0;overflow:auto}
+#list{flex:1;min-height:90px;overflow:auto;-webkit-overflow-scrolling:touch}
+#list button{display:flex;justify-content:space-between;gap:8px;width:100%;margin:0 0 5px;padding:11px 12px;text-align:left;border-radius:8px;transform:skewX(-6deg);font-size:14px;background:rgba(30,40,100,.75);box-shadow:inset 0 0 0 1px rgba(150,180,255,.35)}
+#list button.on{background:linear-gradient(90deg,rgba(63,208,255,.85),rgba(122,92,255,.85));box-shadow:0 0 12px #6af}
+#list button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list button i{color:#ffe66d;white-space:nowrap}
+.adds{display:flex;gap:6px}.adds button{flex:1;font-size:13px;padding:7px}
+#addYt input{margin-top:5px}#addYt button{width:100%;margin-top:5px}
+.right{width:min(46%,380px);display:flex;flex-direction:column;gap:6px;min-height:0;overflow:auto}
+.info{display:flex;gap:10px}
+#jacket{width:118px;height:118px;border-radius:8px;box-shadow:0 0 18px rgba(120,140,255,.6);flex:none}
+.meta{flex:1;min-width:0}
+#songName{font-weight:800;font-size:16px;word-break:break-all;max-height:2.6em;overflow:hidden}
+.best{display:grid;grid-template-columns:auto 1fr;gap:0 8px;align-items:baseline;font-size:10px;color:#aab}.best b{font-size:18px;color:#fff;text-align:right}
+#bpmRow{margin:2px 0;font-size:12px}#bpmRow input{width:80px;padding:3px 6px;font-size:16px}
+#delSong{font-size:11px;padding:4px 10px;margin-top:4px}
+#selDiffs{display:flex;gap:5px}
+#selDiffs button{flex:1;padding:5px 0;border-radius:8px;font-size:10px;box-shadow:none;background:rgba(40,50,100,.8);border-bottom:4px solid var(--c)}
+#selDiffs button b{display:block;font-size:19px}
+#selDiffs button.on{background:var(--c);color:#10122a;box-shadow:0 0 14px var(--c)}
+#decide{font-size:18px;padding:10px;letter-spacing:.4em}
+#selMsg{color:#f99;margin:0;font-size:12px}
+#setup{position:fixed;inset:0;max-width:none;overflow:auto;background:rgba(9,10,30,.96);z-index:4;padding-left:max(16px,calc((100% - 560px)/2));padding-right:max(16px,calc((100% - 560px)/2))}
+select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#fff}
+@media (orientation:portrait){.selbody{flex-direction:column-reverse;overflow:auto}.right{width:100%;flex:none;overflow:visible}.left{flex:none;overflow:visible}#list{max-height:40vh}.cards{flex-direction:column}.card{flex:none}}
+#select{background:rgba(6,7,28,.55)}
+.right{background:rgba(12,14,40,.72);border-radius:12px;padding:6px}
 </style>
 </head>
 <body>
 
-<div id="setup">
-  <h1>マイ音ゲー(第6版・波形エディタ)</h1>
-  <div class="seg">
+<canvas id="menubg"></canvas>
+
+<div id="title" class="screen">
+  <div class="logo"><b>NIGHT FISH BEAT</b><span>夜の音魚</span></div>
+  <div class="tap">TAP TO START</div>
+  <div class="ver">第7版・曲選択</div>
+</div>
+
+<div id="modes" class="screen" hidden>
+  <h2>MODE SELECT</h2>
+  <div class="cards">
+    <button class="card" id="cardYt"><b>YouTube</b><span>公式動画を再生しながら遊ぶ</span></button>
+    <button class="card" id="cardFile"><b>音源ファイル</b><span>曲を解析して譜面を自動作成・波形エディタ</span></button>
+  </div>
+</div>
+
+<div id="select" class="screen" hidden>
+  <div class="bar"><button id="back" class="sub">＜ 戻る</button><h2 id="selTitle">楽曲選択</h2><button id="openSet" class="sub">⚙ 設定</button></div>
+  <div class="selbody">
+    <div class="left">
+      <div id="list"></div>
+      <div class="adds"><button id="addSong" class="sub">＋ 曲を追加</button><button id="random" class="sub">ランダム</button></div>
+      <div id="addYt" hidden>
+        <input type="text" id="addUrl" inputmode="url" autocomplete="off" placeholder="YouTubeのURL">
+        <input type="text" id="addName" autocomplete="off" placeholder="曲名">
+        <button id="addOk">追加する</button>
+      </div>
+    </div>
+    <div class="right">
+      <div class="info">
+        <canvas id="jacket" width="300" height="300"></canvas>
+        <div class="meta">
+          <div id="songName"></div>
+          <div class="best"><span>HIGH SCORE</span><b id="bestScore">0</b><span>RANK</span><b id="bestRank">-</b></div>
+          <label id="bpmRow">BPM <input type="number" id="selBpm" step="0.01" min="40" max="300"></label>
+          <button id="delSong" class="sub">この曲を削除</button>
+        </div>
+      </div>
+      <div id="selDiffs"></div>
+      <button id="decide">決定</button>
+      <p id="selMsg" role="alert"></p>
+    </div>
+  </div>
+</div>
+
+<div id="setup" hidden>
+  <div class="bar"><h1>設定</h1><button id="closeSet">閉じる</button></div>
+  <div class="seg" hidden>
     <button id="mYt">YouTube</button>
     <button id="mFile" class="sub">音源ファイル</button>
   </div>
 
-  <div id="ytSet">
+  <div id="ytSet" hidden>
     <label for="url">YouTubeのURL</label>
     <input type="text" id="url" inputmode="url" autocomplete="off">
     <small>初期値はサカナクション「新宝島」公式MVです。</small>
   </div>
   <div id="fileSet" hidden>
-    <label for="audio">音源ファイル(利用権のある音声か動画)</label>
-    <input type="file" id="audio" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.mp4,.mov">
-    <small>動画を選ぶと背景に流します。音声だけならライブ会場風の映像になります。</small>
+    <input type="file" id="audio" hidden multiple accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.mp4,.mov">
     <label><input type="checkbox" id="auto"> 曲を解析して譜面を作る(おすすめ)</label>
     <small>BPMは空欄なら自動推定。「1拍目の位置」は使いません。</small>
     <label for="density">ノーツの量(解析譜面)</label>
     <select id="density"><option value="1.35">少なめ</option><option value="1">標準</option><option value="0.7">多め</option></select>
   </div>
 
-  <label>難易度</label>
-  <div class="seg" id="diffs"><button>EASY</button><button>NORMAL</button><button>HARD</button><button>EXPERT</button></div>
+  <div class="seg" id="diffs" hidden><button>EASY</button><button>NORMAL</button><button>HARD</button><button>EXPERT</button></div>
   <div class="row">
     <div><label for="bpm">BPM</label><input type="number" id="bpm" step="0.01" min="40" max="300"></div>
     <div><label for="offset">1拍目の位置(秒)</label><input type="number" id="offset" step="0.01" min="0"></div>
@@ -107,9 +199,11 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
   <label for="shift">ノーツが出るタイミング(ms): <span id="shiftV"></span></label>
   <input type="range" id="shift" min="-200" max="200" step="10">
   <small>曲よりノーツが早いと感じたら+、遅いと感じたら−。</small>
+  <label for="se">タッチ音</label>
+  <select id="se"><option value="0">なし</option><option value="0.25">小さい</option><option value="0.5">ふつう</option><option value="1">大きい</option></select>
   <label><input type="checkbox" id="nofail"> 練習モード(ミスが続いても終了しない)</label>
   <label><input type="checkbox" id="calm"> 光の演出を控えめにする</label>
-  <p><button id="go" style="width:100%">プレイ画面へ</button></p>
+  <p hidden><button id="go">プレイ画面へ</button></p>
   <p id="msg" role="alert" style="color:#f99"></p>
   <label>保存した譜面のバックアップ</label>
   <div class="row"><button id="exp" class="sub">書き出し</button><button id="imp" class="sub">読み込み</button></div>
@@ -131,8 +225,9 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
   <div id="bg"></div>
   <canvas id="cv"></canvas>
   <div id="ytbox"><div id="yt"></div></div>
-  <div id="hud"><div id="score">0</div><div id="life"><i></i></div><div id="combo"></div></div>
-  <button id="pauseBtn" class="sub">一時停止</button>
+  <div id="hud"><div id="score">0</div><div id="gauge"><i></i><span style="left:50%">C</span><span style="left:70%">B</span><span style="left:80%">A</span><span style="left:90%">S</span><span style="left:98%">SS</span></div><div id="life"><i></i></div></div>
+  <div id="combo"></div>
+  <button id="pauseBtn" class="sub">Ⅱ</button>
   <div id="panel"></div>
 </div>
 
@@ -143,13 +238,13 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 // BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
 function songKey(){
   if (cfg.mode === "yt"){ const id = videoId(cfg.url); return id && "yt:" + id; }
-  const f = $("audio").files[0]; return f ? "file:" + f.name : null;
+  return curFile ? "file:" + curFile.name : null;
 }
 if (!cfg.songs){ cfg.songs = {}; const id = videoId(cfg.url); if (id) cfg.songs["yt:" + id] = {bpm:cfg.bpm, offset:cfg.offset}; }
 function loadSong(){
@@ -161,8 +256,9 @@ function loadSong(){
 function save(){ const k = songKey(); if (k) cfg.songs[k] = {bpm:cfg.bpm, offset:cfg.offset, sabi:cfg.sabi}; try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} }
 function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
+  if (!cfg.bpm) $("bpm").value = "";
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
-  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density;
+  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density; $("se").value = cfg.se;
   $("calm").checked = cfg.calm; $("auto").checked = cfg.auto; $("sabi").value = cfg.sabi || "";
   setDiff(cfg.diff);
   setMode(cfg.mode);
@@ -179,15 +275,15 @@ function setDiff(d){
 for (const b of $("diffs").children) b.onclick = () => setDiff(b.textContent);
 $("mYt").onclick = () => { setMode("yt"); cfg.url = $("url").value.trim(); loadSong(); };
 $("mFile").onclick = () => { setMode("file"); loadSong(); };
+let curFile = null;
 $("url").onchange = () => { cfg.url = $("url").value.trim(); loadSong(); };
-$("audio").onchange = loadSong;
 $("speed").oninput = e => $("speedV").textContent = e.target.value;
 $("shift").oninput = e => $("shiftV").textContent = e.target.value;
 $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
-  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
+  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
 }
 
 function videoId(s){
@@ -250,7 +346,7 @@ async function createYtSource(id){
         },
         onError: e => {
           const m = {2:"URLが正しくありません",5:"この端末で再生できません",100:"動画が見つかりません",101:"埋め込み再生が禁止されています",150:"埋め込み再生が禁止されています",153:"公開先(HTTPS)から開いてください"};
-          panel("<p>再生エラー: " + (m[e.data] || e.data) + "</p>", [["設定に戻る", quit]]);
+          panel("<p>再生エラー: " + (m[e.data] || e.data) + "</p>", [["曲選択へ", quit]]);
           ok();
         }
       }
@@ -673,50 +769,49 @@ $("impFile").onchange = async e => {
 /* ===== ゲーム本体 ===== */
 const pointers = new Map();
 const LIFE = {PERFECT:10, GREAT:5, GOOD:0, MISS:-50};
-let recBase = null, editFrom = 0, shifted = false, life = 1000, chosen = null, recMode = false, rec = [], lastEnd = 0, climax = [], total = 0, sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
+let recBase = null, partial = false, editFrom = 0, shifted = false, life = 1000, chosen = null, recMode = false, rec = [], lastEnd = 0, climax = [], total = 0, sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
     sum = 0, counts = {}, errors = [], fx = null, press = Array(LANES).fill(0), raf = 0, taps = [], seekTarget = 0, seekAt = 0;
 
 $("go").onclick = async () => {
-  readCfg(); $("msg").textContent = "";
+  readCfg(); $("selMsg").textContent = "";
   const useAuto = cfg.mode === "file" && cfg.auto;
-  if (!(useAuto && !cfg.bpm) && !(cfg.bpm >= 40 && cfg.bpm <= 300)) return $("msg").textContent = "BPMは40〜300で入力してください。";
-  const id = videoId(cfg.url), file = $("audio").files[0];
-  if (cfg.mode === "yt" && !id) return $("msg").textContent = "YouTubeのURLを確認してください。";
-  if (cfg.mode === "yt" && location.protocol === "file:") return $("msg").textContent = "YouTubeは公開先(https)のURLから開いてください。";
+  if (!(useAuto && !cfg.bpm) && !(cfg.bpm >= 40 && cfg.bpm <= 300)) return $("selMsg").textContent = "BPMは40〜300で入力してください。";
+  const id = videoId(cfg.url), file = curFile;
+  if (cfg.mode === "yt" && !id) return $("selMsg").textContent = "YouTubeのURLを確認してください。";
+  if (cfg.mode === "yt" && location.protocol === "file:") return $("selMsg").textContent = "YouTubeは公開先(https)のURLから開いてください。";
   if (cfg.mode === "file"){
-    if (!file) return $("msg").textContent = "音源ファイルを選んでください。";
+    if (!file) return $("selMsg").textContent = "音源ファイルを選んでください。";
     // タップ操作の中で音声を有効化する(iOSの制限)
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
-    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    actx.resume();
   }
+  unlockAudio();
   save();
   $("go").disabled = true;
-  $("setup").hidden = true; $("stage").hidden = false;
+  $("select").hidden = $("setup").hidden = true; $("menubg").hidden = true; $("stage").hidden = false;
   $("stage").className = cfg.mode === "yt" ? "yt" : "";
   $("ytbox").hidden = cfg.mode !== "yt";
-  const picked = $("audio").files[0];
+  const picked = curFile;
   setBackground(cfg.mode === "file" && picked && (picked.type.startsWith("video") || /\.(mp4|mov|m4v)$/i.test(picked.name)) ? picked : null);
   window.scrollTo(0,0);
   resetScore(); notes = []; climax = []; editFrom = 0; chosen = null; $("editor").hidden = true; recMode = false; state = "loading"; resize();
-  panel("<p>読み込み中…</p>", [["設定に戻る", quit]]);
+  panel("<p>読み込み中…</p>", [["曲選択へ", quit]]);
   const session = ++sessionNo;
   try {
     const s = cfg.mode === "yt" ? await createYtSource(id) : await createFileSource(file);
     if (session !== sessionNo) return s.destroy();
     if (s.buffer && cfg.auto){
-      panel("<p>曲を解析中…(数秒かかります)</p>", [["設定に戻る", quit]]);
+      panel("<p>曲を解析中…(数秒かかります)</p>", [["曲選択へ", quit]]);
       await new Promise(ok => setTimeout(ok, 60));
       s.analysis = analyze(s.buffer, cfg.bpm);
       if (session !== sessionNo) return s.destroy();
       cfg.bpm = s.analysis.bpm; cfg.offset = s.analysis.offset;
+      saveLevels(s.analysis);
     }
     source = s;
     source.onstate = onSourceState;
     if (!$("panel").textContent.includes("再生エラー")) ready();
     raf = requestAnimationFrame(loop);
   } catch(e){
-    if (session === sessionNo){ quit(); $("msg").textContent = e.message; }
+    if (session === sessionNo){ quit(); $("selMsg").textContent = e.message; }
   }
 };
 let sessionNo = 0;
@@ -734,7 +829,7 @@ function ready(){
      ...(chosen ? [["選んだ譜面に追記", () => startRec(true), "sub"]] : []),
      ...(source.buffer ? [["解析譜面をベースに編集", editFromAnalysis, "sub"], ["白紙から波形で作成", () => openEditor({notes:[], name:"手作り"}), "sub"]] : []),
      ...(source.analysis ? [] : [["拍合わせ", tapSync, "sub", "tapBtn"], ["今の位置を1拍目に", setStart, "sub"]]),
-     ["設定に戻る", quit, "sub"]]);
+     ["曲選択へ", quit, "sub"]]);
   info();
   chartList();
 }
@@ -823,6 +918,7 @@ function start(){
   if (source.isPlaying()) source.pause();
   if (source.setRate) source.setRate(1);
   resetScore(); notes = []; recMode = false;
+  partial = !!editFrom;
   const from = editFrom ? editFrom : chosen ? Math.max(0, chosen.notes[0].t - 3) : source.analysis ? 0 : Math.max(0, cfg.offset - 3);
   run(from);
 }
@@ -831,7 +927,7 @@ function run(from){
   state = "seeking"; seekTarget = from; seekAt = performance.now();
   source.seek(from); source.play();
   panel("<p>曲の開始を待っています…</p><p>始まらない場合は、広告の終了を待つか、動画の▶を押してください。</p>",
-        [["もう一度", () => run(from)], ["設定に戻る", quit, "sub"]]);
+        [["もう一度", () => run(from)], ["曲選択へ", quit, "sub"]]);
 }
 function onSeekDone(){
   if (recMode){
@@ -876,7 +972,7 @@ function pause(){
   // 長押し中に止めた分はGREAT扱い
   for (const n of notes) if (n.holding) endHold(n, WIN[1]);
   pointers.clear();
-  panel("<p>一時停止中</p>", [["再開", () => run(Math.max(0, t - 2))], ["やり直し", start, "sub"], ["設定に戻る", quit, "sub"]]);
+  panel("<p>一時停止中</p>", [["再開", () => run(Math.max(0, t - 2))], ["やり直し", start, "sub"], ["曲選択へ", quit, "sub"]]);
 }
 function finish(failed){
   if (state === "result") return;
@@ -893,26 +989,27 @@ function finish(failed){
   const rank = score >= 980000 ? "SS" : score >= 900000 ? "S" : score >= 800000 ? "A" : score >= 700000 ? "B" : score >= 500000 ? "C" : "D";
   const title = failed ? "LIVE FAILED" : counts.PERFECT === total ? "ALL PERFECT" : counts.MISS === 0 ? "FULL COMBO" : "LIVE CLEAR";
   if (!failed && !cfg.calm) for (let i = 0; i < LANES; i++) setTimeout(() => { if (state === "result") burst(i, ["#7ff6ff","#fff6a0","#ff9be0"][i%3]); }, i*90);
+  const newBest = !partial && !cfg.nofail && !failed && saveBest(score, rank, title);
   const avg = errors.length ? Math.round(errors.reduce((a,b)=>a+b,0)/errors.length*1000) : 0;
   const tip = errors.length >= 10 && Math.abs(avg) >= 20
     ? `<p>判定補正の目安: ${Math.max(-300, Math.min(300, cfg.adj + avg))}ms(今は${cfg.adj}ms)</p>` : "";
-  panel(`<div class="banner${failed ? " fail" : ""}">${title}</div>
+  panel(`<div class="banner${failed ? " fail" : ""}">${title}</div>${newBest ? "<p class='rank'>NEW RECORD!</p>" : ""}
     <p>${failed ? "" : `<span class="rank">RANK ${rank}</span> / `}${score.toLocaleString()}点 / 最大コンボ ${maxCombo}</p>
     <p>${cfg.diff}${cfg.nofail ? "(練習)" : ""} / PERFECT ${counts.PERFECT} / GREAT ${counts.GREAT} / GOOD ${counts.GOOD} / MISS ${counts.MISS}</p>
     <p>平均のズレ ${avg > 0 ? "+" : ""}${avg}ms(+は遅め)</p>${tip}`,
     [["もう一度", start],
      ...(chosen ? [] : [["この譜面を保存", e => { const d = cfg.shift/1000, c = addChart("自動 " + cfg.diff, notes.map(n => ({...n, t:Math.max(0, n.t - d), end:n.end - d})), climax); e.target.textContent = c ? "保存しました" : "保存できません"; e.target.disabled = true; if (c) chosen = c; }, "sub"]]),
-     ["曲の準備画面へ", ready, "sub"], ["設定に戻る", quit, "sub"]]);
+     ["曲の準備画面へ", ready, "sub"], ["曲選択へ", quit, "sub"]]);
 }
 function quit(){
   sessionNo++; state = "idle"; cancelAnimationFrame(raf);
   if (source){ source.onstate = null; source.destroy(); source = null; }
   $("ytbox").innerHTML = ""; setBackground(null);
-  $("stage").hidden = true; $("setup").hidden = false; $("go").disabled = false;
-  showCfg();
+  $("stage").hidden = true; $("select").hidden = false; $("menubg").hidden = false; $("go").disabled = false;
+  showCfg(); renderSelect();
 }
 function panel(html, buttons){
-  const p = $("panel"); p.innerHTML = "<p class='rot'>iPhoneを横向きにしてください</p>" + html; p.hidden = false; $("pauseBtn").hidden = true; $("pauseBtn").textContent = "一時停止";
+  const p = $("panel"); p.innerHTML = "<p class='rot'>iPhoneを横向きにしてください</p>" + html; p.hidden = false; $("pauseBtn").hidden = true; $("pauseBtn").textContent = "Ⅱ";
   for (const [label, fn, cls, id] of buttons){
     const b = document.createElement("button");
     b.textContent = label; if (cls) b.className = cls; if (id) b.id = id;
@@ -935,6 +1032,7 @@ function judge(name, weight, color, lane){
 }
 function hud(){
   $("score").textContent = notes.length ? Math.round(1e6*sum/total).toLocaleString() : "0";
+  $("gauge").firstChild.style.width = (notes.length && total ? Math.min(100, 100*sum/total) : 0) + "%";
   $("life").firstChild.style.width = life/10 + "%";
   $("life").className = life <= 300 ? "low" : "";
   const c = $("combo");
@@ -955,6 +1053,7 @@ function strike(n, t){
   const w = windowOf(t - n.t);
   if (!w) return;
   n.done = true; errors.push(t - n.t); judge(w[0], w[2], w[3], n.lane);
+  se(n.type === "flick" ? "flick" : w[0] === "PERFECT" ? "perfect" : "good");
 }
 function endHold(n, w){
   if (n.tail) return;
@@ -1004,7 +1103,10 @@ function burst(lane, color){
     sparks.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v, at:now, color, s:2 + Math.random()*3});
   }
   sparks.push({ring:true, x, y, at:now, color});
-  if (sparks.length > 200) sparks.splice(0, sparks.length - 200);
+  sparks.push({pillar:true, lane, x, y, at:now, color});
+  for (let i = 0; i < (cfg.calm ? 0 : 8); i++)          // 立ちのぼる光の粒
+    sparks.push({star:true, x:x + (Math.random() - .5)*90, y, vy:-(120 + Math.random()*260), at:now, color, s:1.5 + Math.random()*2.5});
+  if (sparks.length > 320) sparks.splice(0, sparks.length - 320);
 }
 // ライブ会場風の背景(オリジナル)。テンポに合わせて明るさが脈打つ
 function drawStage(now, pulse, hot){
@@ -1170,6 +1272,23 @@ function draw(t){
     g.strokeStyle = c; g.lineWidth = w;
     g.beginPath(); g.moveTo(lx(0,judgeY), judgeY); g.lineTo(lx(LANES,judgeY), judgeY); g.stroke();
   }
+  // 判定ラインから常に舞う光(コンボが続くほど増える)
+  if (!cfg.calm && state === "playing"){
+    g.save(); g.globalCompositeOperation = "lighter";
+    const n = Math.min(60, 14 + combo), left = lx(0,judgeY), wide = lx(LANES,judgeY) - left;
+    for (let i = 0; i < n; i++){
+      const life = (now/900 + i*.618) % 1;
+      g.fillStyle = `hsla(${190 + (i*47 + combo)%140},100%,75%,${(1-life)*.8})`;
+      g.fillRect(left + (i*97.3 % wide), judgeY - life*(40 + i%7*14), 2.5, 2.5 + 5*(1-life));
+    }
+    for (const side of [0, LANES]){                     // 外枠を走る光
+      for (let i = 0; i < 4; i++){
+        const y = ((now/1100 + i/4) % 1)**2*H;
+        glow(lx(side,y), y, 8 + 22*y/H, combo >= 50 ? "rgba(255,200,90,.9)" : "rgba(150,120,255,.9)");
+      }
+    }
+    g.restore();
+  }
   // ノーツ
   if (state === "playing" || state === "recording") drawNotes(t);
   if (state === "recording"){
@@ -1182,7 +1301,16 @@ function draw(t){
   for (const s of sparks){
     const age = (now - s.at)/1000, a = 1 - age/.5;
     g.globalAlpha = a;
-    if (s.ring){
+    if (s.pillar){
+      const gr = g.createLinearGradient(0, s.y, 0, s.y - geo.H*.6);
+      gr.addColorStop(0, s.color); gr.addColorStop(1, "rgba(0,0,0,0)");
+      g.globalAlpha = a*(cfg.calm ? .3 : .75); g.fillStyle = gr; quad(s.lane, s.y - geo.H*.6, s.y, .06 + age*.5);
+    } else if (s.star){
+      const y = s.y + s.vy*age, r = s.s*(1 + a);
+      g.fillStyle = "#fff"; g.beginPath();
+      g.moveTo(s.x, y - r*2.2); g.lineTo(s.x + r*.5, y); g.lineTo(s.x, y + r*2.2); g.lineTo(s.x - r*.5, y); g.fill();
+      g.fillStyle = s.color; g.fillRect(s.x - r*1.5, y - .8, r*3, 1.6);
+    } else if (s.ring){
       g.strokeStyle = s.color; g.lineWidth = 1 + 4*a;
       g.beginPath(); g.ellipse(s.x, s.y, 16 + age*130, 6 + age*45, 0, 0, 7); g.stroke();
       glow(s.x, s.y, 46, s.color);
@@ -1240,6 +1368,7 @@ cv.addEventListener("pointerdown", e => {
   const u = (x - lx(0,y))/(lx(LANES,y) - lx(0,y))*LANES;
   const lane = Math.max(0, Math.min(LANES-1, Math.floor(u)));
   press[lane] = performance.now();
+  se("tap");
   const p = {lane, y:e.clientY, note:null, flicked:false};
   pointers.set(e.pointerId, p);
   try { cv.setPointerCapture(e.pointerId); } catch(err){}
@@ -1256,7 +1385,7 @@ cv.addEventListener("pointermove", e => {
   if (!p || p.flicked || (state !== "playing" && state !== "recording")) return;
   if (e.clientY > p.y) p.y = e.clientY;
   if (p.y - e.clientY < 18) return;               // 上に18px以上でフリック
-  if (p.r){ p.r.type = "flick"; p.flicked = true; return; }
+  if (p.r){ p.r.type = "flick"; p.flicked = true; se("flick"); return; }
   const t = inputTime(e), n = find(p.lane, t);
   if (n && n.type === "flick"){ p.flicked = true; strike(n, t); }
 });
@@ -1428,6 +1557,227 @@ $("edTest").onclick = () => {
 };
 $("edClose").onclick = () => { if (ed.dirty && !confirm("保存していない変更があります。閉じますか?")) return; closeEditor(); ready(); };
 
+/* ===== 効果音(端末内で合成) ===== */
+let noise;
+function unlockAudio(){
+  // YouTubeの音と重ねる時はambient(消音スイッチに従う)。ファイルの時はplayback
+  if (navigator.audioSession) navigator.audioSession.type = cfg.mode === "yt" ? "ambient" : "playback";
+  actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+  actx.resume();
+}
+function se(kind){
+  const vol = Number(cfg.se);
+  if (!actx || !vol) return;
+  const now = actx.currentTime, out = actx.createGain();
+  out.connect(actx.destination);
+  const env = (peak, len) => { out.gain.setValueAtTime(peak*vol, now); out.gain.exponentialRampToValueAtTime(.001, now + len); };
+  const osc = (type, f, f2, len, at = 0) => {
+    const o = actx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, now + at);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + at + len);
+    o.connect(out); o.start(now + at); o.stop(now + at + len);
+  };
+  const hiss = (f, f2, len) => {
+    if (!noise){
+      noise = actx.createBuffer(1, actx.sampleRate*.3, actx.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random()*2 - 1;
+    }
+    const n = actx.createBufferSource(), bp = actx.createBiquadFilter(); n.buffer = noise;
+    bp.type = "bandpass"; bp.Q.value = 1.4; bp.frequency.setValueAtTime(f, now); bp.frequency.exponentialRampToValueAtTime(f2, now + len);
+    n.connect(bp); bp.connect(out); n.start(now); n.stop(now + len);
+  };
+  if (kind === "tap"){ env(.45, .05); hiss(3500, 2500, .05); }
+  else if (kind === "perfect"){ env(.22, .14); osc("sine", 2093, 0, .14); osc("sine", 3136, 0, .12); }
+  else if (kind === "good"){ env(.22, .09); osc("triangle", 1175, 0, .09); }
+  else if (kind === "flick"){ env(.8, .18); hiss(900, 7000, .18); }
+  else if (kind === "decide"){ env(.25, .35); osc("triangle", 784, 0, .1); osc("triangle", 1175, 0, .12, .08); osc("triangle", 1568, 0, .18, .16); }
+  else { env(.18, .07); osc("sine", 1320, 1760, .07); }
+}
+
+/* ===== 曲の一覧(端末内に保存) ===== */
+const LKEY = "myOtogeLib", BKEY = "myOtogeBest", DEF_ID = "LIlZCmETvsY";
+const DIFFS = [["EASY","#5fe08a"],["NORMAL","#5fc8ff"],["HARD","#ffb04f"],["EXPERT","#ff5fa2"]];
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } };
+const lib = load(LKEY, {yt:[{id:DEF_ID, title:"新宝島 / サカナクション"}], file:[], sel:{}});
+{ const old = videoId(cfg.url); if (old && !lib.yt.some(o => o.id === old) && old !== DEF_ID){ lib.yt.push({id:old, title:"前に使った曲"}); lib.sel.yt = old; } }
+const storeLib = () => { try { localStorage.setItem(LKEY, JSON.stringify(lib)); } catch(e){} };
+const memFiles = new Map();                              // 保存に失敗しても今回は使えるように
+function idb(mode, fn){
+  return new Promise((ok, ng) => {
+    const open = indexedDB.open("myOtogeFiles", 1);
+    open.onupgradeneeded = () => open.result.createObjectStore("f");
+    open.onerror = () => ng(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction("f", mode), rq = fn(tx.objectStore("f"));
+      tx.oncomplete = () => { open.result.close(); ok(rq && rq.result); };
+      tx.onerror = tx.onabort = () => { open.result.close(); ng(tx.error); };
+    };
+  });
+}
+function saveBest(score, rank, title){
+  const all = load(BKEY, {}), k = songKey(), r = (all[k] = all[k] || {});
+  if (r[cfg.diff] && r[cfg.diff].score >= score) return false;
+  r[cfg.diff] = {score, rank, mark:title === "ALL PERFECT" ? "AP" : title === "FULL COMBO" ? "FC" : ""};
+  try { localStorage.setItem(BKEY, JSON.stringify(all)); } catch(e){ return false; }
+  return true;
+}
+// 解析した曲は難易度ごとのレベル(1秒あたりのノーツ数から)を表示する
+function saveLevels(an){
+  const item = lib.file.find(f => curFile && f.name === curFile.name);
+  if (!item) return;
+  item.levels = DIFFS.map(([d]) => Math.max(1, Math.min(15, Math.round(chartFromAudio(an, d, cfg.sabi).notes.length/an.duration*3))));
+  storeLib();
+}
+const songId = s => cfg.mode === "yt" ? s.id : s.name;
+const current = () => { const l = lib[cfg.mode]; return l.find(s => songId(s) === lib.sel[cfg.mode]) || l[0]; };
+let fileLoad = 0;
+async function pickSong(s){
+  lib.sel[cfg.mode] = s ? songId(s) : null; storeLib();
+  const ticket = ++fileLoad;
+  curFile = null;
+  if (s && cfg.mode === "yt"){ cfg.url = s.id === DEF_ID ? DEF.url : "https://youtu.be/" + s.id; $("url").value = cfg.url; }
+  renderSelect();
+  if (s && cfg.mode === "file"){
+    let f = memFiles.get(s.name);
+    if (!f) try { f = await idb("readonly", st => st.get(s.name)); } catch(e){}
+    if (ticket !== fileLoad) return;
+    if (!f){ $("selMsg").textContent = "保存した曲を読み出せません。削除して追加し直してください。"; return; }
+    curFile = f;
+  }
+  if (s){
+    const known = cfg.songs[songKey()];
+    if (cfg.mode === "yt") $("bpm").value = s.id === DEF_ID ? 158 : 120;
+    else $("bpm").value = "";
+    loadSong();
+    if (!known && cfg.mode === "yt") cfg.bpm = Number($("bpm").value);
+    $("selBpm").value = cfg.bpm || "";
+  }
+  $("decide").disabled = !s || (cfg.mode === "file" && !curFile);
+}
+function hash(t){ let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+// ジャケットは曲名から作る抽象画(オリジナル)
+function jacket(seed){
+  const c = $("jacket").getContext("2d"), h = hash(seed), hue = h % 360;
+  let x = h || 1; const rnd = () => (x = Math.imul(x ^ (x >>> 13), 1540483477) >>> 0)/4294967296;
+  const bg = c.createLinearGradient(0,0,300,300);
+  bg.addColorStop(0, `hsl(${hue},80%,12%)`); bg.addColorStop(1, `hsl(${(hue+70)%360},75%,34%)`);
+  c.fillStyle = bg; c.fillRect(0,0,300,300);
+  c.strokeStyle = `hsla(${(hue+160)%360},100%,70%,.8)`;
+  for (let i = 0; i < 6; i++){ c.lineWidth = 1 + i%3; c.beginPath(); c.arc(150, 130, 34 + i*24, rnd()*7, rnd()*7 + 3); c.stroke(); }
+  for (let i = 0; i < 26; i++){
+    const px = rnd()*300, py = rnd()*300, r = 4 + rnd()*9;
+    c.fillStyle = `hsla(${(hue + 120 + rnd()*120)%360},100%,75%,.75)`;
+    c.beginPath(); c.ellipse(px, py, r*1.6, r*.55, -.35, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(px - r*1.4, py + r*.5); c.lineTo(px - r*2.7, py + r*.2); c.lineTo(px - r*2.2, py + r*1.4); c.fill();
+  }
+}
+function renderSelect(){
+  const yt = cfg.mode === "yt", songs = lib[cfg.mode], cur = current(), best = load(BKEY, {});
+  $("selTitle").textContent = yt ? "楽曲選択 (YouTube)" : "楽曲選択 (音源ファイル)";
+  $("list").innerHTML = "";
+  for (const s of songs){
+    const b = document.createElement("button"), name = document.createElement("span"), mark = document.createElement("i");
+    const rec = (best[(yt ? "yt:" : "file:") + songId(s)] || {})[cfg.diff];
+    name.textContent = "♪ " + s.title; mark.textContent = rec ? `${rec.rank} ${rec.mark}` : "";
+    b.append(name, mark); b.className = s === cur ? "on" : "";
+    b.onclick = () => { se("ui"); pickSong(s); };
+    $("list").appendChild(b);
+  }
+  if (!songs.length) $("list").innerHTML = "<p>「＋ 曲を追加」から音源を選んでください。追加した曲はこの端末内に保存されます。</p>";
+  $("songName").textContent = cur ? cur.title : "曲がありません";
+  jacket(cur ? cur.title : "empty");
+  const rec = cur && (best[(yt ? "yt:" : "file:") + songId(cur)] || {})[cfg.diff];
+  $("bestScore").textContent = rec ? rec.score.toLocaleString() : "0";
+  $("bestRank").textContent = rec ? `${rec.rank} ${rec.mark}` : "-";
+  $("bpmRow").hidden = !yt || !cur; $("delSong").hidden = !cur || (yt && cur.id === DEF_ID);
+  $("selDiffs").innerHTML = "";
+  DIFFS.forEach(([d, color], i) => {
+    const b = document.createElement("button"), lv = document.createElement("b");
+    lv.textContent = cur && cur.levels ? cur.levels[i] : "–";
+    b.append(lv, d); b.style.setProperty("--c", color); b.className = d === cfg.diff ? "on" : "";
+    b.onclick = () => { se("ui"); setDiff(d); save(); renderSelect(); };
+    $("selDiffs").appendChild(b);
+  });
+  $("decide").disabled = !cur || (!yt && !curFile);
+}
+function openSelect(mode){
+  setMode(mode); $("selMsg").textContent = ""; $("addYt").hidden = true;
+  $("modes").hidden = true; $("select").hidden = false;
+  pickSong(current());
+}
+$("title").onclick = () => { unlockAudio(); se("decide"); $("title").hidden = true; $("modes").hidden = false; };
+for (const [id, mode] of [["cardYt","yt"],["cardFile","file"]]) $(id).onclick = () => { setMode(mode); unlockAudio(); se("decide"); openSelect(mode); };
+$("back").onclick = () => { se("ui"); $("select").hidden = true; $("modes").hidden = false; };
+$("openSet").onclick = () => { se("ui"); showCfg(); $("msg").textContent = ""; $("setup").hidden = false; };
+$("closeSet").onclick = () => { readCfg(); if (current()) save(); else try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} $("setup").hidden = true; $("selBpm").value = cfg.bpm || ""; renderSelect(); };
+$("selBpm").onchange = () => { const v = Number($("selBpm").value); if (v >= 40 && v <= 300){ cfg.bpm = v; $("bpm").value = v; save(); } };
+$("random").onclick = () => { const l = lib[cfg.mode]; if (l.length){ se("ui"); pickSong(l[Math.floor(Math.random()*l.length)]); } };
+$("decide").onclick = () => { $("selMsg").textContent = ""; se("decide"); $("go").onclick(); };
+$("addSong").onclick = () => { if (cfg.mode === "file") $("audio").click(); else $("addYt").hidden = !$("addYt").hidden; };
+$("addOk").onclick = () => {
+  const id = videoId($("addUrl").value.trim());
+  if (!id) return $("selMsg").textContent = "YouTubeのURLを確認してください。";
+  let s = lib.yt.find(o => o.id === id);
+  if (!s){ s = {id, title:$("addName").value.trim() || "曲 " + (lib.yt.length + 1)}; lib.yt.push(s); }
+  $("addUrl").value = $("addName").value = ""; $("addYt").hidden = true; $("selMsg").textContent = "BPMを入力してください(初期値120)。";
+  pickSong(s);
+};
+$("audio").onchange = async () => {
+  const files = [...$("audio").files];
+  if (!files.length) return;
+  let last, failed = false;
+  $("selMsg").textContent = "曲を保存中…";
+  for (const f of files){
+    memFiles.set(f.name, f);
+    try { await idb("readwrite", st => st.put(f, f.name)); } catch(e){ failed = true; }
+    last = lib.file.find(o => o.name === f.name);
+    if (!last){ last = {name:f.name, title:f.name.replace(/\.[^.]+$/, "")}; lib.file.push(last); }
+    else delete last.levels;
+  }
+  $("audio").value = "";
+  $("selMsg").textContent = failed ? "端末に保存できませんでした。今回だけ遊べます。" : "";
+  pickSong(last);
+};
+$("delSong").onclick = async () => {
+  const s = current();
+  if (!s || !confirm(s.title + " を一覧から削除しますか?")) return;
+  lib[cfg.mode].splice(lib[cfg.mode].indexOf(s), 1);
+  if (cfg.mode === "file"){ memFiles.delete(s.name); try { await idb("readwrite", st => st.delete(s.name)); } catch(e){} }
+  pickSong(current());
+};
+
+/* ===== メニューの背景(夜の海と光の魚。オリジナル) ===== */
+const mb = $("menubg"), mg = mb.getContext("2d");
+function menuLoop(now){
+  requestAnimationFrame(menuLoop);
+  if (mb.hidden) return;
+  const W = innerWidth, H = innerHeight, sec = cfg.calm ? 0 : now/1000;
+  if (mb.width !== W || mb.height !== H){ mb.width = W; mb.height = H; }
+  const sky = mg.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,"#03041a"); sky.addColorStop(.65,"#111454"); sky.addColorStop(1,"#2a0d46");
+  mg.fillStyle = sky; mg.fillRect(0,0,W,H);
+  mg.globalCompositeOperation = "lighter";
+  for (let i = 0; i < 5; i++){                           // 光の帯
+    mg.strokeStyle = `hsla(${190 + i*30},100%,65%,.22)`; mg.lineWidth = 2;
+    mg.beginPath();
+    for (let x = 0; x <= W; x += 16){
+      const y = H*(.55 + i*.08) + Math.sin(x*.009 + sec*(.6 + i*.13) + i)*H*.07;
+      x ? mg.lineTo(x, y) : mg.moveTo(x, y);
+    }
+    mg.stroke();
+  }
+  for (let i = 0; i < 70; i++){                          // 群れで泳ぐ魚
+    const a = sec*.25 + i*.19, r = .18 + (i % 9)*.028;
+    const x = W*(.5 + Math.cos(a)*(r + .2)), y = H*(.46 + Math.sin(a*1.3)*r), s = 3 + i % 4;
+    const dir = Math.atan2(Math.cos(a*1.3)*1.3*r*H, -Math.sin(a)*(r + .2)*W);
+    mg.save(); mg.translate(x,y); mg.rotate(dir);
+    mg.fillStyle = `hsla(${180 + i*3},100%,72%,.55)`;
+    mg.beginPath(); mg.ellipse(0,0,s*1.8,s*.6,0,0,7); mg.fill();
+    mg.beginPath(); mg.moveTo(-s*1.5,0); mg.lineTo(-s*3,-s*.8); mg.lineTo(-s*3,s*.8); mg.fill();
+    mg.restore();
+  }
+  mg.globalCompositeOperation = "source-over";
+}
+requestAnimationFrame(menuLoop);
 showCfg();
 </script>
 </body>
