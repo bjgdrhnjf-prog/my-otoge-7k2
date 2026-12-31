@@ -114,6 +114,18 @@ select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#ff
 @media (orientation:portrait){.selbody{flex-direction:column-reverse;overflow:auto}.right{width:100%;flex:none;overflow:visible}.left{flex:none;overflow:visible}#list{max-height:40vh}.cards{flex-direction:column}.card{flex:none}}
 #select{background:rgba(6,7,28,.55)}
 .right{background:rgba(12,14,40,.72);border-radius:12px;padding:6px}
+/* 曲選択の動画。YouTubeプレイヤーは200x200で、上に何も重ねない */
+.right{width:min(57%,430px)}
+#art{width:200px;height:200px;flex:none;position:relative}
+#jacket{width:200px;height:200px;border-radius:8px}
+#pvVideo{position:absolute;inset:0;width:200px;height:200px;object-fit:cover;background:#000;border-radius:8px}
+#pvYt{position:absolute;inset:0;width:200px;height:200px;background:#000}
+#setHook{font-size:11px;padding:5px 10px;margin:2px 0}
+#pvNote{font-size:10px;margin:0 0 2px}
+#playrow{display:flex;gap:6px}
+#selDiffs{flex:1}
+#decide{width:110px;flex:none;letter-spacing:.2em;padding:6px}
+@media (orientation:portrait){.right{width:100%}}
 </style>
 </head>
 <body>
@@ -123,7 +135,7 @@ select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#ff
 <div id="title" class="screen">
   <div class="logo"><b>NIGHT FISH BEAT</b><span>夜の音魚</span></div>
   <div class="tap">TAP TO START</div>
-  <div class="ver">第7.2版・タッチ音</div>
+  <div class="ver">第8版・試聴</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -148,16 +160,21 @@ select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#ff
     </div>
     <div class="right">
       <div class="info">
-        <canvas id="jacket" width="300" height="300"></canvas>
+        <div id="art">
+          <canvas id="jacket" width="300" height="300"></canvas>
+          <video id="pvVideo" muted playsinline preload="auto" hidden></video>
+          <div id="pvYt" hidden></div>
+        </div>
         <div class="meta">
           <div id="songName"></div>
           <div class="best"><span>HIGH SCORE</span><b id="bestScore">0</b><span>RANK</span><b id="bestRank">-</b></div>
           <label id="bpmRow">BPM <input type="number" id="selBpm" step="0.01" min="40" max="300"></label>
+          <button id="setHook" class="sub">今の位置をサビにする</button>
+          <small id="pvNote"></small>
           <button id="delSong" class="sub">この曲を削除</button>
         </div>
       </div>
-      <div id="selDiffs"></div>
-      <button id="decide">決定</button>
+      <div id="playrow"><div id="selDiffs"></div><button id="decide">決定</button></div>
       <p id="selMsg" role="alert"></p>
     </div>
   </div>
@@ -358,8 +375,15 @@ async function createYtSource(id){
 }
 
 let actx;
-async function createFileSource(file){
+let decoded = {};
+async function decodeFile(file){
+  if (decoded.file === file) return decoded.buf;
   const buf = await new Promise(async (ok, ng) => actx.decodeAudioData(await file.arrayBuffer(), ok, () => ng(new Error("このファイルの音声は読み込めません。MP4かM4Aに変換して試してください。"))));
+  decoded = {file, buf};
+  return buf;
+}
+async function createFileSource(file){
+  const buf = await decodeFile(file);
   let node = null, pos = 0, startAt = 0, rate = 1;
   const src = {
     buffer:buf,
@@ -787,6 +811,7 @@ $("go").onclick = async () => {
   }
   unlockAudio();
   save();
+  stopPreview(); destroyYtPreview();
   $("go").disabled = true;
   $("select").hidden = $("setup").hidden = true; $("menubg").hidden = true; $("stage").hidden = false;
   $("stage").className = cfg.mode === "yt" ? "yt" : "";
@@ -1009,6 +1034,7 @@ function quit(){
   $("ytbox").innerHTML = ""; setBackground(null);
   $("stage").hidden = true; $("select").hidden = false; $("menubg").hidden = false; $("go").disabled = false;
   showCfg(); renderSelect();
+  if (current()) startPreview(current());
 }
 function panel(html, buttons){
   const p = $("panel"); p.innerHTML = "<p class='rot'>iPhoneを横向きにしてください</p>" + html; p.hidden = false; $("pauseBtn").hidden = true; $("pauseBtn").textContent = "Ⅱ";
@@ -1021,7 +1047,10 @@ function panel(html, buttons){
   }
 }
 $("pauseBtn").onclick = pause;
-document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ pause(); stopPreview(); }
+  else if (!$("select").hidden && $("setup").hidden && current()) startPreview(current());
+});
 
 /* ===== 判定 ===== */
 function judge(name, weight, color, lane){
@@ -1647,6 +1676,8 @@ function saveLevels(an){
   const item = lib.file.find(f => curFile && f.name === curFile.name);
   if (!item) return;
   item.levels = DIFFS.map(([d]) => Math.max(1, Math.min(15, Math.round(chartFromAudio(an, d, cfg.sabi).notes.length/an.duration*3))));
+  const hot = chartFromAudio(an, "NORMAL", "").climax[0];
+  if (hot) item.hook = hot[0];
   storeLib();
 }
 const songId = s => cfg.mode === "yt" ? s.id : s.name;
@@ -1655,6 +1686,7 @@ let fileLoad = 0;
 async function pickSong(s){
   lib.sel[cfg.mode] = s ? songId(s) : null; storeLib();
   const ticket = ++fileLoad;
+  stopPreview();
   curFile = null;
   if (s && cfg.mode === "yt"){ cfg.url = s.id === DEF_ID ? DEF.url : "https://youtu.be/" + s.id; $("url").value = cfg.url; }
   renderSelect();
@@ -1674,7 +1706,101 @@ async function pickSong(s){
     $("selBpm").value = cfg.bpm || "";
   }
   $("decide").disabled = !s || (cfg.mode === "file" && !curFile);
+  if (s) startPreview(s);
 }
+
+/* ===== 曲選択の試聴(サビ・盛り上がりから約25秒を繰り返す) ===== */
+const PV_LEN = 25;
+let pvTicket = 0, pvNode = null, pvTimer = 0, pvPlayer = null, pvReady = false, pvStart = 0, pvUrl = null;
+// 音量が一番大きい20秒の始まり(同じくらいなら早い方)
+function findHook(buf){
+  const d = buf.getChannelData(0), step = Math.round(buf.sampleRate/2), e = [];
+  for (let i = 0; i < d.length; i += step){
+    let v = 0, n = 0;
+    for (let j = i; j < Math.min(d.length, i + step); j += 8){ v += d[j]*d[j]; n++; }
+    e.push(Math.sqrt(v/n));
+  }
+  const len = 40, from = Math.min(Math.floor(e.length*.12), Math.max(0, e.length - len)), sums = [];
+  for (let i = from; i <= Math.max(from, e.length - len); i++) sums.push([i, e.slice(i, i + len).reduce((a,b) => a+b, 0)]);
+  const best = Math.max(...sums.map(x => x[1]));
+  return sums.find(x => x[1] >= best*.96)[0]/2;
+}
+function stopPreview(){
+  pvTicket++;
+  clearInterval(pvTimer);
+  if (pvNode){ pvNode.onended = null; pvNode.stop(); pvNode = null; }
+  const v = $("pvVideo");
+  v.pause(); v.hidden = true; v.removeAttribute("src"); v.load();
+  if (pvUrl){ URL.revokeObjectURL(pvUrl); pvUrl = null; }
+  if (pvPlayer && pvReady) pvPlayer.pauseVideo();
+}
+function destroyYtPreview(){
+  if (pvPlayer) try { pvPlayer.destroy(); } catch(e){}
+  pvPlayer = null; pvReady = false; $("pvYt").innerHTML = ""; $("pvYt").hidden = true;
+}
+async function startPreview(s){
+  stopPreview();
+  const ticket = pvTicket, yt = cfg.mode === "yt";
+  const manual = parseRanges(cfg.sabi || "")[0];
+  $("jacket").hidden = yt; $("pvYt").hidden = !yt; $("setHook").hidden = !yt;
+  $("pvNote").textContent = "";
+  if (yt){
+    pvStart = manual ? manual[0] : s.hook !== undefined ? s.hook : 60;
+    $("pvNote").textContent = (manual || s.hook !== undefined ? "" : "サビ未設定のため1:00から。") + "始まらない時は動画をタップ";
+    if (pvPlayer){ if (pvReady) pvPlayer.loadVideoById({videoId:s.id, startSeconds:pvStart}); }
+    else {
+      try { await loadYtApi(); } catch(e){ $("selMsg").textContent = e.message; return; }
+      if (ticket !== pvTicket || pvPlayer) return;
+      $("pvYt").innerHTML = '<div id="pvInner"></div>';
+      pvPlayer = new YT.Player("pvInner", {
+        width:200, height:200, videoId:s.id,
+        playerVars:{playsinline:1, rel:0, start:Math.floor(pvStart), origin:location.origin},
+        events:{onStateChange:() => {}, onReady:() => {
+          pvReady = true;
+          const now = current();
+          if (cfg.mode !== "yt" || $("select").hidden || !now) return;
+          pvPlayer.loadVideoById({videoId:now.id, startSeconds:pvStart});
+        }}
+      });
+    }
+    pvTimer = setInterval(() => {
+      if (pvReady && pvPlayer.getCurrentTime() > pvStart + PV_LEN) pvPlayer.seekTo(pvStart, true);
+    }, 500);
+    return;
+  }
+  const file = curFile;
+  if (!file || !actx) return;
+  let buf;
+  $("pvNote").textContent = "試聴を準備中…";
+  try { buf = await decodeFile(file); }
+  catch(e){ if (ticket === pvTicket) $("pvNote").textContent = e.message; return; }
+  if (ticket !== pvTicket) return;
+  $("pvNote").textContent = "";
+  const at = Math.max(0, Math.min(manual ? manual[0] : s.hook !== undefined ? s.hook : findHook(buf), buf.duration - 5));
+  const end = Math.min(buf.duration, at + PV_LEN);
+  actx.resume();
+  pvNode = actx.createBufferSource(); pvNode.buffer = buf;
+  pvNode.loop = true; pvNode.loopStart = at; pvNode.loopEnd = end;
+  const vol = actx.createGain(), t0 = actx.currentTime;
+  vol.gain.setValueAtTime(.001, t0); vol.gain.linearRampToValueAtTime(.8, t0 + .8);
+  pvNode.connect(vol); vol.connect(actx.destination); pvNode.start(t0, at);
+  if (file.type.startsWith("video") || /\.(mp4|mov|m4v)$/i.test(file.name)){
+    const v = $("pvVideo");
+    v.muted = true; v.src = pvUrl = URL.createObjectURL(file); v.hidden = false; $("jacket").hidden = true;
+    v.onloadedmetadata = () => { v.currentTime = at; v.play().catch(()=>{}); };
+    pvTimer = setInterval(() => {                       // 音の位置に映像を合わせる
+      const want = at + (actx.currentTime - t0) % (end - at);
+      if (v.readyState > 1 && !v.seeking && Math.abs(v.currentTime - want) > .3) v.currentTime = want;
+    }, 500);
+  }
+}
+$("setHook").onclick = () => {
+  const s = current();
+  if (!s || !pvReady) return;
+  const t = Math.floor(pvPlayer.getCurrentTime() || 0);
+  s.hook = pvStart = t; storeLib(); se("ui");
+  $("pvNote").textContent = `サビを ${Math.floor(t/60)}:${String(t % 60).padStart(2,"0")} に設定しました`;
+};
 function hash(t){ let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 // ジャケットは曲名から作る抽象画(オリジナル)
 function jacket(seed){
@@ -1728,11 +1854,11 @@ function openSelect(mode){
 }
 $("title").onclick = () => { unlockAudio(); se("decide"); $("title").hidden = true; $("modes").hidden = false; };
 for (const [id, mode] of [["cardYt","yt"],["cardFile","file"]]) $(id).onclick = () => { setMode(mode); unlockAudio(); se("decide"); openSelect(mode); };
-$("back").onclick = () => { se("ui"); $("select").hidden = true; $("modes").hidden = false; };
+$("back").onclick = () => { se("ui"); fileLoad++; stopPreview(); destroyYtPreview(); $("select").hidden = true; $("modes").hidden = false; };
 // 選んだ音をその場で試し聴き
 for (const id of ["seType","se"]) $(id).onchange = () => { cfg.se = $("se").value; cfg.seType = $("seType").value; unlockAudio(); se("tap"); };
-$("openSet").onclick = () => { se("ui"); showCfg(); $("msg").textContent = ""; $("setup").hidden = false; };
-$("closeSet").onclick = () => { readCfg(); if (current()) save(); else try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} $("setup").hidden = true; $("selBpm").value = cfg.bpm || ""; renderSelect(); };
+$("openSet").onclick = () => { se("ui"); stopPreview(); destroyYtPreview(); showCfg(); $("msg").textContent = ""; $("setup").hidden = false; };
+$("closeSet").onclick = () => { readCfg(); if (current()) save(); else try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} $("setup").hidden = true; $("selBpm").value = cfg.bpm || ""; renderSelect(); if (current()) startPreview(current()); };
 $("selBpm").onchange = () => { const v = Number($("selBpm").value); if (v >= 40 && v <= 300){ cfg.bpm = v; $("bpm").value = v; save(); } };
 $("random").onclick = () => { const l = lib[cfg.mode]; if (l.length){ se("ui"); pickSong(l[Math.floor(Math.random()*l.length)]); } };
 $("decide").onclick = () => { $("selMsg").textContent = ""; se("decide"); $("go").onclick(); };
