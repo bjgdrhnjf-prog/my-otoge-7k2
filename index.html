@@ -123,7 +123,7 @@ select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#ff
 <div id="title" class="screen">
   <div class="logo"><b>NIGHT FISH BEAT</b><span>夜の音魚</span></div>
   <div class="tap">TAP TO START</div>
-  <div class="ver">第7.1版・表示修正</div>
+  <div class="ver">第7.2版・タッチ音</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -199,7 +199,9 @@ select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#ff
   <label for="shift">ノーツが出るタイミング(ms): <span id="shiftV"></span></label>
   <input type="range" id="shift" min="-200" max="200" step="10">
   <small>曲よりノーツが早いと感じたら+、遅いと感じたら−。</small>
-  <label for="se">タッチ音</label>
+  <label for="seType">タッチ音の種類(選ぶと試し聴き)</label>
+  <select id="seType"><option value="click">クリック</option><option value="clap">手拍子</option><option value="drum">太鼓</option><option value="tamb">タンバリン</option><option value="chip">8ビット</option></select>
+  <label for="se">タッチ音の大きさ</label>
   <select id="se"><option value="0">なし</option><option value="0.25">小さい</option><option value="0.5">ふつう</option><option value="1">大きい</option></select>
   <label><input type="checkbox" id="nofail"> 練習モード(ミスが続いても終了しない)</label>
   <label><input type="checkbox" id="calm"> 光の演出を控えめにする</label>
@@ -238,7 +240,7 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",seType:"click",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 // BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
@@ -258,7 +260,7 @@ function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   if (!cfg.bpm) $("bpm").value = "";
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
-  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density; $("se").value = cfg.se;
+  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density; $("se").value = cfg.se; $("seType").value = cfg.seType;
   $("calm").checked = cfg.calm; $("auto").checked = cfg.auto; $("sabi").value = cfg.sabi || "";
   setDiff(cfg.diff);
   setMode(cfg.mode);
@@ -283,7 +285,7 @@ $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
-  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
+  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.seType = $("seType").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
 }
 
 function videoId(s){
@@ -1574,6 +1576,8 @@ function unlockAudio(){
 function se(kind){
   const vol = Number(cfg.se);
   if (!actx || !vol) return;
+  // クリック以外は、触れた瞬間にその音だけを鳴らす(判定音は重ねない)
+  if (cfg.seType !== "click" && (kind === "perfect" || kind === "good")) return;
   const now = actx.currentTime, out = actx.createGain();
   out.connect(actx.destination);
   const env = (peak, len) => { out.gain.setValueAtTime(peak*vol, now); out.gain.exponentialRampToValueAtTime(.001, now + len); };
@@ -1591,7 +1595,19 @@ function se(kind){
     bp.type = "bandpass"; bp.Q.value = 1.4; bp.frequency.setValueAtTime(f, now); bp.frequency.exponentialRampToValueAtTime(f2, now + len);
     n.connect(bp); bp.connect(out); n.start(now); n.stop(now + len);
   };
-  if (kind === "tap"){ env(.45, .05); hiss(3500, 2500, .05); }
+  if (kind === "tap" && cfg.seType === "clap"){          // 手拍子: 短い破裂音を3回重ねる
+    out.gain.setValueAtTime(.001, now);
+    for (const at of [0, .011, .022]){ out.gain.setValueAtTime(2.6*vol, now + at); out.gain.exponentialRampToValueAtTime(.25*vol, now + at + .009); }
+    out.gain.exponentialRampToValueAtTime(.001, now + .16); hiss(1300, 1000, .17);
+  }
+  else if (kind === "tap" && cfg.seType === "drum"){ env(.55, .2); osc("sine", 190, 60, .2); osc("triangle", 320, 120, .04); }
+  else if (kind === "tap" && cfg.seType === "tamb"){
+    out.gain.setValueAtTime(.6*vol, now); out.gain.exponentialRampToValueAtTime(.14*vol, now + .03);
+    out.gain.setValueAtTime(.4*vol, now + .045); out.gain.exponentialRampToValueAtTime(.001, now + .18);
+    hiss(8500, 7500, .19); osc("square", 6200, 0, .03); osc("square", 8300, 0, .03, .045);
+  }
+  else if (kind === "tap" && cfg.seType === "chip"){ env(.22, .11); osc("square", 988, 0, .04); osc("square", 1319, 0, .07, .04); }
+  else if (kind === "tap"){ env(.45, .05); hiss(3500, 2500, .05); }
   else if (kind === "perfect"){ env(.22, .14); osc("sine", 2093, 0, .14); osc("sine", 3136, 0, .12); }
   else if (kind === "good"){ env(.22, .09); osc("triangle", 1175, 0, .09); }
   else if (kind === "flick"){ env(.8, .18); hiss(900, 7000, .18); }
@@ -1713,6 +1729,8 @@ function openSelect(mode){
 $("title").onclick = () => { unlockAudio(); se("decide"); $("title").hidden = true; $("modes").hidden = false; };
 for (const [id, mode] of [["cardYt","yt"],["cardFile","file"]]) $(id).onclick = () => { setMode(mode); unlockAudio(); se("decide"); openSelect(mode); };
 $("back").onclick = () => { se("ui"); $("select").hidden = true; $("modes").hidden = false; };
+// 選んだ音をその場で試し聴き
+for (const id of ["seType","se"]) $(id).onchange = () => { cfg.se = $("se").value; cfg.seType = $("seType").value; unlockAudio(); se("tap"); };
 $("openSet").onclick = () => { se("ui"); showCfg(); $("msg").textContent = ""; $("setup").hidden = false; };
 $("closeSet").onclick = () => { readCfg(); if (current()) save(); else try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} $("setup").hidden = true; $("selBpm").value = cfg.bpm || ""; renderSelect(); };
 $("selBpm").onchange = () => { const v = Number($("selBpm").value); if (v >= 40 && v <= 300){ cfg.bpm = v; $("bpm").value = v; save(); } };
