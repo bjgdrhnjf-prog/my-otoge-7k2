@@ -59,12 +59,17 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
 .banner{font-size:34px;font-weight:900;font-style:italic;letter-spacing:.05em;background:linear-gradient(90deg,#5ff6ff,#fff6a0,#ff7ad9);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop .4s ease-out}
 .banner.fail{background:none;color:#ff6b88}
 .rank{font-size:22px;font-weight:900;color:#ffe66d}
+#editor{position:fixed;top:0;bottom:0;left:env(safe-area-inset-left);right:env(safe-area-inset-right);z-index:5;background:#0b0d1a;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#edbar{display:flex;flex-wrap:wrap;gap:3px;padding:4px}
+#edbar button{font-size:11px;padding:7px 6px;box-shadow:none;white-space:nowrap}
+.grp{display:flex;gap:2px}
+#edcv{flex:1;min-height:0;width:100%;touch-action:none}
 </style>
 </head>
 <body>
 
 <div id="setup">
-  <h1>マイ音ゲー(第5段階)</h1>
+  <h1>マイ音ゲー(第6版・波形エディタ)</h1>
   <div class="seg">
     <button id="mYt">YouTube</button>
     <button id="mFile" class="sub">音源ファイル</button>
@@ -76,12 +81,13 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
     <small>初期値はサカナクション「新宝島」公式MVです。</small>
   </div>
   <div id="fileSet" hidden>
-    <label for="audio">音源ファイル(利用権のあるもの)</label>
-    <input type="file" id="audio" accept="audio/*,.mp3,.m4a,.wav,.aac">
+    <label for="audio">音源ファイル(利用権のある音声か動画)</label>
+    <input type="file" id="audio" accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.mp4,.mov">
+    <small>動画を選ぶと背景に流します。音声だけならライブ会場風の映像になります。</small>
     <label><input type="checkbox" id="auto"> 曲を解析して譜面を作る(おすすめ)</label>
     <small>BPMは空欄なら自動推定。「1拍目の位置」は使いません。</small>
-    <label for="bgFile">背景の画像か動画(任意)</label>
-    <input type="file" id="bgFile" accept="image/*,video/*">
+    <label for="density">ノーツの量(解析譜面)</label>
+    <select id="density"><option value="1.35">少なめ</option><option value="1">標準</option><option value="0.7">多め</option></select>
   </div>
 
   <label>難易度</label>
@@ -110,6 +116,17 @@ button.sub{background:rgba(70,80,140,.55);box-shadow:inset 0 0 0 1px rgba(160,19
   <input type="file" id="impFile" accept=".json,application/json" hidden>
 </div>
 
+<div id="editor" hidden>
+  <div id="edbar">
+    <button id="edPlay">▶ 再生</button><button id="edRate" class="sub">1倍</button>
+    <span class="grp" id="edTools"><button data-v="tap">タップ</button><button data-v="hold">長押し</button><button data-v="flick">フリック</button><button data-v="del">消す</button></span>
+    <button id="edSnap" class="sub">16分</button><button id="edOut" class="sub">－</button><button id="edIn" class="sub">＋</button>
+    <button id="edClick" class="sub">確認音あり</button><button id="edUndo" class="sub">元に戻す</button>
+    <button id="edTest" class="sub">ここから試す</button><button id="edSave">保存</button><button id="edClose" class="sub">閉じる</button>
+  </div>
+  <canvas id="edcv"></canvas>
+</div>
+
 <div id="stage" hidden>
   <div id="bg"></div>
   <canvas id="cv"></canvas>
@@ -126,7 +143,7 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 // BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
@@ -145,7 +162,7 @@ function save(){ const k = songKey(); if (k) cfg.songs[k] = {bpm:cfg.bpm, offset
 function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
-  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail;
+  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density;
   $("calm").checked = cfg.calm; $("auto").checked = cfg.auto; $("sabi").value = cfg.sabi || "";
   setDiff(cfg.diff);
   setMode(cfg.mode);
@@ -170,7 +187,7 @@ $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
-  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
+  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
 }
 
 function videoId(s){
@@ -244,18 +261,19 @@ async function createYtSource(id){
 
 let actx;
 async function createFileSource(file){
-  const buf = await new Promise(async (ok, ng) => actx.decodeAudioData(await file.arrayBuffer(), ok, () => ng(new Error("この音源は読み込めません。"))));
-  let node = null, pos = 0, startAt = 0;
+  const buf = await new Promise(async (ok, ng) => actx.decodeAudioData(await file.arrayBuffer(), ok, () => ng(new Error("このファイルの音声は読み込めません。MP4かM4Aに変換して試してください。"))));
+  let node = null, pos = 0, startAt = 0, rate = 1;
   const src = {
     buffer:buf,
     onstate:null,
     isPlaying: () => !!node && actx.state === "running",
     duration: () => buf.duration,
-    time: () => node ? pos + actx.currentTime - startAt - (actx.outputLatency || 0) : pos,
+    time: () => node ? pos + Math.max(-.05, actx.currentTime - startAt - (actx.outputLatency || 0))*rate : pos,
+    setRate(r){ const playing = !!node; src.pause(); rate = r; const v = document.querySelector("#bg video"); if (v) v.playbackRate = r; if (playing) src.play(); },
     play(){
       if (node) return;
       actx.resume();
-      node = actx.createBufferSource(); node.buffer = buf; node.connect(actx.destination);
+      node = actx.createBufferSource(); node.buffer = buf; node.playbackRate.value = rate; node.connect(actx.destination);
       startAt = actx.currentTime + .05;
       node.start(startAt, Math.min(pos, buf.duration));
       node.onended = () => { node = null; pos = buf.duration; src.onstate && src.onstate(0); };
@@ -271,14 +289,19 @@ async function createFileSource(file){
   return src;
 }
 function bgVideo(on){ const v = document.querySelector("#bg video"); if (v) on ? v.play().catch(()=>{}) : v.pause(); }
+// 背景の動画を曲の位置に合わせる
+function syncVideo(t){
+  const v = document.querySelector("#bg video");
+  if (v && v.readyState > 1 && !v.seeking && Math.abs(v.currentTime - t) > .25 && t < v.duration) v.currentTime = Math.max(0, t);
+}
 let bgUrl;
 function setBackground(file){
   $("bg").innerHTML = "";
   if (bgUrl) URL.revokeObjectURL(bgUrl);
   bgUrl = null;
   if (!file) return;
-  const el = document.createElement(file.type.startsWith("video") ? "video" : "img");
-  if (el.tagName === "VIDEO"){ el.muted = true; el.loop = true; el.playsInline = true; el.preload = "auto"; }
+  const el = document.createElement("video");
+  el.muted = true; el.playsInline = true; el.preload = "auto";
   el.src = bgUrl = URL.createObjectURL(file);
   $("bg").appendChild(el);
 }
@@ -320,8 +343,9 @@ function arrange(events, rnd){
   };
   for (const e of events){
     if (busy && e.k > busy.until) busy = null;
-    const h = busy ? 1 - busy.hand : hand;
-    if (e.k - prev[h] < 2) continue;
+    let h = busy ? 1 - busy.hand : hand;
+    if (e.k - prev[h] < 1.7 && !busy) h = 1 - h;
+    if (e.k - prev[h] < 1.7) continue;
     const n = {t:e.t, lane:lane(h, e), type:e.type};
     if (n.type === "hold"){
       if (busy) n.type = "tap";
@@ -501,17 +525,29 @@ function chartFromAudio(an, diff, sabi){
       tone:tone[Math.max(0, Math.min(tone.length-1, frame(t + .08)))], sus:sus[Math.max(0, Math.min(sus.length-1, frame(t + .08)))]});
   }
   const susMid = slots.map(s => s.sus).sort((a,b) => a-b)[slots.length >> 1] || 0;
-  // 実際の音の位置が少しずれていたら、そちらに合わせる
-  const snap = sl => {
-    const p = peak(env, sl.t, .04);
-    return p.v/nd > .35 ? p.at/fps + lag : sl.t;
-  };
   // 小節の頭 = 低音が一番強い拍
   let head0 = 0, bestLow = -1;
   for (let b = 0; b < 4; b++){
     let v = 0;
     for (const sl of slots) if (sl.k % 16 === b*4) v += sl.low;
     if (v > bestLow){ bestLow = v; head0 = b*4; }
+  }
+  // 音の立ち上がりを全部拾う(拍の枠に合わない音も、実際の位置に置く)
+  const mix = i => Math.max(env[i]/nd, mel[i]/nm);
+  const reach = Math.max(1, Math.round(fps*.045)), span = Math.round(fps*2), onsets = [];
+  for (let i = reach; i < env.length - reach; i++){
+    const v = mix(i);
+    if (v < .08) continue;
+    let isPeak = true;
+    for (let j = i - reach; j <= i + reach; j++) if (mix(j) > v || (j < i && mix(j) === v)){ isPeak = false; break; }
+    if (!isPeak) continue;
+    let near = 0;                                    // 周りに比べて目立つ音かどうか
+    for (let j = Math.max(0, i - span); j < Math.min(env.length, i + span); j++) near = Math.max(near, mix(j));
+    let t = i/fps + lag, k = (t - an.offset)/unit;
+    if (Math.abs(k - Math.round(k))*unit < .05){ k = Math.round(k); } else k = Math.round(k*6)/6;
+    const at = x => Math.max(0, Math.min(tone.length-1, frame(x)));
+    onsets.push({k, t, s:v/Math.max(.35, near), d:Math.min(1.5, env[i]/nd), m:Math.min(1.5, mel[i]/nm),
+      low:Math.min(1.5, peak(kick, t, .05).v/nk), tone:tone[at(t + .08)], sus:sus[at(t + .08)]});
   }
   const bars = [];
   for (const sl of slots){
@@ -537,25 +573,26 @@ function chartFromAudio(an, diff, sabi){
       const c = climax[climax.length-1];
       if (c && t0 - c[1] < unit*2) c[1] = t1; else climax.push([t0, t1]);
     }
-    // 静かな部分や普通の部分は歌・メロディー、サビはドラムも強く追う
-    const strength = sl => level === 2 ? Math.max(sl.m*.9, sl.d*.85, sl.low*.8) : Math.max(sl.m, sl.d*.55, sl.low*.5);
-    const weight = sl => { const p = (sl.k - head0 + 16) % 16; return strength(sl)*(p % 4 === 0 ? 1.2 : p % 2 === 0 ? 1.08 : .92); };
+    const li = {EASY:0, NORMAL:1, HARD:2, EXPERT:3}[diff] ?? 1;
+    const need = [.7, .48, .33, .22][li]*(Number(cfg.density) || 1), gap = [3.4, 1.7, 1.4, .8][li];
+    const cap = Math.round([5, 10, 14, 18][li]*[.8, 1, 1.15][level]/Math.sqrt(Number(cfg.density) || 1));
+    const weight = sl => { const p = Math.round(sl.k - head0 + 160) % 16; return sl.s*(p % 4 === 0 ? 1.15 : 1) + .15*Math.max(sl.m, sl.low); };
     const chosen = [];
-    for (const sl of [...bar.slots].sort((a,b) => weight(b) - weight(a))){
-      if (chosen.length >= st.count[level]) break;
-      if (strength(sl) < .22 || sl.t < 1.5 || chosen.some(o => Math.abs(o.k - sl.k) < st.gap)) continue;
+    for (const sl of onsets.filter(o => Math.floor((o.k - head0 + 16)/16) === bi).sort((a,b) => weight(b) - weight(a))){
+      if (chosen.length >= cap) break;
+      if (weight(sl) < need || sl.t < 1.5 || chosen.some(o => Math.abs(o.k - sl.k) < gap)) continue;
       chosen.push(sl);
     }
     const accents = new Set([...chosen].sort((a,b) => (b.low + b.m + b.d) - (a.low + a.m + a.d)).slice(0, Math.floor(st.chord[level] + rnd())));
     chosen.sort((a,b) => a.k - b.k);
     const pitches = chosen.map(c => c.tone).sort((a,b) => a-b);   // 音が高いほど右側のレーン
     chosen.forEach((sl, i) => {
-      const e = {k:sl.k, t:snap(sl), type:"tap", chord:accents.has(sl), stair:level === 2 && bi % 4 === 3,
+      const e = {k:sl.k, t:sl.t, type:"tap", chord:accents.has(sl), stair:level === 2 && bi % 4 === 3,
         tone:Math.min(2, Math.floor(pitches.indexOf(sl.tone)*3/pitches.length))};
       const next = i + 1 < chosen.length ? chosen[i+1].k : (Math.floor((sl.k - head0 + 16)/16)*16 + head0);
       const room = next - sl.k;
       let ring = 0;
-      while (ring < Math.min(12, room - 2) && slots[sl.k + ring + 1] && slots[sl.k + ring + 1].sus > sl.sus*.75) ring++;
+      while (ring < Math.min(12, room - 2) && slots[Math.round(sl.k) + ring + 1] && slots[Math.round(sl.k) + ring + 1].sus > sl.sus*.75) ring++;
       if (ring >= 4 && sl.sus > susMid && rnd() < st.hold*2.2){
         e.type = "hold"; e.len = ring; e.end = e.t + ring*unit; e.chord = false;
       } else if (rnd() < st.flick && (e.chord || i === chosen.length - 1)) e.type = "flick";
@@ -636,7 +673,7 @@ $("impFile").onchange = async e => {
 /* ===== ゲーム本体 ===== */
 const pointers = new Map();
 const LIFE = {PERFECT:10, GREAT:5, GOOD:0, MISS:-50};
-let shifted = false, life = 1000, chosen = null, recMode = false, rec = [], lastEnd = 0, climax = [], total = 0, sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
+let recBase = null, editFrom = 0, shifted = false, life = 1000, chosen = null, recMode = false, rec = [], lastEnd = 0, climax = [], total = 0, sparks = [], flash = Array(6).fill(-1e9), source = null, state = "idle", notes = [], head = 0, combo = 0, maxCombo = 0,
     sum = 0, counts = {}, errors = [], fx = null, press = Array(LANES).fill(0), raf = 0, taps = [], seekTarget = 0, seekAt = 0;
 
 $("go").onclick = async () => {
@@ -658,9 +695,10 @@ $("go").onclick = async () => {
   $("setup").hidden = true; $("stage").hidden = false;
   $("stage").className = cfg.mode === "yt" ? "yt" : "";
   $("ytbox").hidden = cfg.mode !== "yt";
-  setBackground(cfg.mode === "file" ? $("bgFile").files[0] : null);
+  const picked = $("audio").files[0];
+  setBackground(cfg.mode === "file" && picked && (picked.type.startsWith("video") || /\.(mp4|mov|m4v)$/i.test(picked.name)) ? picked : null);
   window.scrollTo(0,0);
-  resetScore(); notes = []; climax = []; chosen = null; recMode = false; state = "loading"; resize();
+  resetScore(); notes = []; climax = []; editFrom = 0; chosen = null; $("editor").hidden = true; recMode = false; state = "loading"; resize();
   panel("<p>読み込み中…</p>", [["設定に戻る", quit]]);
   const session = ++sessionNo;
   try {
@@ -691,7 +729,10 @@ function ready(){
         : "<p>準備ができました。</p>") +
     "<p id='info'></p>",
     [[yt ? "②ゲーム開始" : "ゲーム開始", start],
-     ["タップで譜面作成", startRec, "sub"],
+     ["タップで譜面作成", () => startRec(false), "sub"],
+     ...(source.buffer ? [["ゆっくり録る(0.7倍)", () => startRec(false, .7), "sub"]] : []),
+     ...(chosen ? [["選んだ譜面に追記", () => startRec(true), "sub"]] : []),
+     ...(source.buffer ? [["解析譜面をベースに編集", editFromAnalysis, "sub"], ["白紙から波形で作成", () => openEditor({notes:[], name:"手作り"}), "sub"]] : []),
      ...(source.analysis ? [] : [["拍合わせ", tapSync, "sub", "tapBtn"], ["今の位置を1拍目に", setStart, "sub"]]),
      ["設定に戻る", quit, "sub"]]);
   info();
@@ -702,10 +743,11 @@ function chartList(){
   const k = songKey(), saved = (loadCharts()[k] || []).map(cleanChart).filter(Boolean);
   if (chosen && !saved.some(c => c.id === chosen.id)) chosen = null;
   if (!saved.length) return;
-  const row = (label, on, pick, del) => {
+  const row = (label, on, pick, del, edit) => {
     const d = document.createElement("div"), b = document.createElement("button");
     d.className = "chart"; b.textContent = (on ? "● " : "") + label; if (!on) b.className = "sub"; b.onclick = pick; d.appendChild(b);
     if (del){ const x = document.createElement("button"); x.textContent = "削除"; x.className = "sub"; x.onclick = del; d.appendChild(x); }
+    if (edit){ const y = document.createElement("button"); y.textContent = "編集"; y.className = "sub"; y.onclick = edit; d.appendChild(y); }
     $("panel").appendChild(d);
   };
   const p = document.createElement("p"); p.textContent = "使う譜面"; $("panel").appendChild(p);
@@ -713,13 +755,15 @@ function chartList(){
   for (const c of saved) row(`${c.name} (${c.notes.length})`, chosen && chosen.id === c.id, () => { chosen = c; ready(); }, () => {
     if (!confirm(c.name + " を削除しますか?")) return;
     const all = loadCharts(); all[k] = all[k].filter(o => String(o.id) !== c.id); storeCharts(all); ready();
-  });
+  }, source.buffer ? () => openEditor({notes:c.notes, name:c.name, id:c.id, climax:c.climax}) : null);
 }
 
 /* ===== タップで譜面作成 ===== */
-function startRec(){
+function startRec(add, rate){
   if (source.isPlaying()) source.pause();
-  resetScore(); notes = []; rec = []; recMode = true;
+  if (source.setRate) source.setRate(rate || 1);
+  resetScore(); rec = []; recMode = true; recBase = add && chosen ? chosen : null;
+  notes = recBase ? recBase.notes.map(n => ({...n})) : [];       // 追記の時は今の譜面も流す
   run(0);
 }
 function endRec(){
@@ -729,15 +773,16 @@ function endRec(){
   pointers.clear(); state = "review"; source.pause(); review();
 }
 function review(msg){
-  if (!rec.length) return panel("<p>ノーツが記録されていません。</p>", [["もう一度", startRec], ["戻る", ready, "sub"]]);
+  if (!rec.length) return panel("<p>ノーツが記録されていません。</p>", [["もう一度", () => startRec(!!recBase)], ["戻る", ready, "sub"]]);
   const keep = (div, play) => () => {
-    const c = addChart("手作り", quantize(rec, div), climax);
+    const added = quantize(rec, div), c = recBase ? addChart("追記", quantize([...recBase.notes, ...added], 0), recBase.climax) : addChart("手作り", added, climax);
     if (!c) return review("保存できませんでした。空き容量やプライベートブラウズを確認してください。");
     rec = []; recMode = false; chosen = c; play ? start() : ready();
   };
   panel(`<p><b>${rec.length}個</b>のノーツを記録しました</p><p>拍へのそろえ方を選んで保存</p><p style="color:#f99">${msg || ""}</p>`,
     [["8分でそろえて遊ぶ", keep(2, true)], ["16分でそろえて遊ぶ", keep(1, true)], ["そのまま遊ぶ", keep(0, true), "sub"],
-     ["録り直す", startRec, "sub"], ["破棄", () => { rec = []; ready(); }, "sub"]]);
+     ...(source.buffer ? [["波形で直す", () => openEditor({notes:quantize(recBase ? [...recBase.notes, ...quantize(rec,1)] : rec, recBase ? 0 : 1), name:"手作り"}), "sub"]] : []),
+     ["録り直す", () => startRec(!!recBase), "sub"], ["破棄", () => { rec = []; ready(); }, "sub"]]);
 }
 function endPress(p, t){
   const r = p.r;
@@ -776,8 +821,9 @@ function resetScore(){
 }
 function start(){
   if (source.isPlaying()) source.pause();
+  if (source.setRate) source.setRate(1);
   resetScore(); notes = []; recMode = false;
-  const from = chosen ? Math.max(0, chosen.notes[0].t - 3) : source.analysis ? 0 : Math.max(0, cfg.offset - 3);
+  const from = editFrom ? editFrom : chosen ? Math.max(0, chosen.notes[0].t - 3) : source.analysis ? 0 : Math.max(0, cfg.offset - 3);
   run(from);
 }
 function run(from){
@@ -793,7 +839,7 @@ function onSeekDone(){
     return;
   }
   if (!notes.length && chosen){
-    notes = chosen.notes.map(n => ({...n})); climax = chosen.climax;
+    notes = chosen.notes.filter(n => !editFrom || n.t >= editFrom + 1).map(n => ({...n})); climax = chosen.climax; editFrom = 0;
     total = notes.reduce((a,n) => a + (n.type === "hold" ? 2 : 1), 0);
   }
   if (!notes.length){
@@ -822,6 +868,7 @@ function onSourceState(s){
   else if (state === "playing" && s === 0) finish();
 }
 function pause(){
+  if (state === "edit") return source.pause();
   if (state === "recording") return endRec();
   if (state !== "playing" && state !== "seeking") return;
   const t = source.time();
@@ -995,6 +1042,7 @@ function drawStage(now, pulse, hot){
     }
   }
   g.restore();
+  if (!$("bg").firstChild) drawBand(sec, pulse, k, cols);
   // 照明のトラス
   g.fillStyle = "rgba(190,220,255,.7)";
   for (let x = 14; x < W; x += 34){ g.beginPath(); g.arc(x, 4, 1.6 + pulse*k, 0, 7); g.fill(); }
@@ -1049,6 +1097,34 @@ function drawNotes(t){
     }
   }
 }
+// 後ろのLEDスクリーン、泳ぐ光の魚、5人のシルエット
+function drawBand(sec, pulse, k, cols){
+  const {W, H, cx} = geo, base = H*.56;
+  let vol = .4;
+  if (source && source.analysis && source.isPlaying()){
+    const an = source.analysis, i = Math.round(source.time()*an.fps);
+    vol = Math.min(1, (an.loud[i] || 0)*4);
+  }
+  g.save(); g.globalCompositeOperation = "lighter";
+  for (let i = 0, x = 0; x < W; i++, x += 11){          // LEDの波
+    const h = 8 + (vol*60 + pulse*14)*k*Math.abs(Math.sin(i*.55 + sec*2.3)*Math.sin(i*.17 - sec));
+    g.fillStyle = `rgba(${cols[(i >> 3) % 4]},.28)`; g.fillRect(x, base - h, 7, h);
+  }
+  for (let i = 0; i < 9; i++){                           // 光の魚
+    const dir = i % 2 ? 1 : -1, x = (((i*173 + sec*dir*(18 + i*3)) % (W + 80)) + W + 80) % (W + 80) - 40;
+    const y = H*(.12 + (i*37 % 30)/100) + Math.sin(sec*1.4 + i)*8, r = 6 + i % 3*2;
+    g.fillStyle = `rgba(${cols[i % 4]},${.3 + .3*pulse*k})`;
+    g.beginPath(); g.ellipse(x, y, r*1.7, r*.6, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(x - dir*r*1.5, y); g.lineTo(x - dir*r*2.7, y - r*.7); g.lineTo(x - dir*r*2.7, y + r*.7); g.fill();
+  }
+  g.restore();
+  g.fillStyle = "#05051a";
+  for (let i = 0; i < 5; i++){                           // メンバー風のシルエット
+    const x = cx + (i - 2)*Math.min(100, W*.13), bob = cfg.calm ? 0 : pulse*3*(i % 2 ? 1 : .6), y = base - 6 + bob;
+    g.beginPath(); g.arc(x, y - 30, 7, 0, 7); g.fill();
+    g.fillRect(x - 9, y - 23, 18, 26); g.fillRect(x - 18, y - 4, 36, 5); g.fillRect(x - 2, y, 4, 16);
+  }
+}
 function draw(t){
   const {W, H, judgeY, cx} = geo, now = performance.now();
   let pulse = 0;
@@ -1095,7 +1171,7 @@ function draw(t){
     g.beginPath(); g.moveTo(lx(0,judgeY), judgeY); g.lineTo(lx(LANES,judgeY), judgeY); g.stroke();
   }
   // ノーツ
-  if (state === "playing") drawNotes(t);
+  if (state === "playing" || state === "recording") drawNotes(t);
   if (state === "recording"){
     g.fillStyle = "#ff7b8a"; g.font = "bold 16px -apple-system,sans-serif"; g.textAlign = "center";
     g.fillText(`● 記録中 ${rec.length}`, cx, judgeY - 90);
@@ -1135,6 +1211,8 @@ function loop(){
   raf = requestAnimationFrame(loop);
   if (!source) return;
   const t = source.time();
+  if (state === "edit") return drawEditor(t);
+  if (source.isPlaying()) syncVideo(t);
   if (state === "seeking"){
     if (source.isPlaying() && t >= seekTarget - .5 && t < seekTarget + 3 && performance.now() - seekAt > 300) onSeekDone();
   } else if (state === "playing"){
@@ -1196,6 +1274,159 @@ cv.addEventListener("pointerup", release);
 cv.addEventListener("pointercancel", release);
 $("stage").addEventListener("touchmove", e => { if (!$("panel").contains(e.target)) e.preventDefault(); }, {passive:false});
 document.addEventListener("dblclick", e => e.preventDefault());
+
+/* ===== 波形を見ながら譜面を作る ===== */
+let ed = null;
+const edcv = $("edcv"), eg = edcv.getContext("2d");
+function editFromAnalysis(){
+  if (!source.analysis) source.analysis = analyze(source.buffer, cfg.bpm);
+  const c = chartFromAudio(source.analysis, cfg.diff, cfg.sabi);
+  openEditor({notes:c.notes, climax:c.climax, name:"解析ベース " + cfg.diff});
+}
+function openEditor({notes:list, name, id, climax:hot}){
+  if (source.isPlaying()) source.pause();
+  if (!source.analysis){ source.analysis = analyze(source.buffer, cfg.bpm); cfg.bpm = source.analysis.bpm; cfg.offset = source.analysis.offset; }
+  if (!source.wave){                      // 10msごとの音量(波形表示用)
+    const b = source.buffer, d = b.getChannelData(0), step = Math.round(b.sampleRate/100), w = new Float32Array(Math.ceil(d.length/step));
+    for (let i = 0; i < d.length; i++){ const v = Math.abs(d[i]), j = (i/step) | 0; if (v > w[j]) w[j] = v; }
+    source.wave = w;
+  }
+  const a = source.analysis, max = arr => Array.from(arr).sort((x,y) => x-y)[Math.floor(arr.length*.98)] || 1;
+  ed = {notes:list.map(n => ({...n})), name, id, climax:hot || [], tool:"tap", snap:1, px:170, undo:[], dirty:false, click:true, rate:1, last:0, nd:max(a.env), nm:max(a.mel)};
+  state = "edit"; recMode = false; $("panel").hidden = true; $("pauseBtn").hidden = true; $("editor").hidden = false;
+  source.seek(0); edButtons();
+}
+function edButtons(){
+  for (const b of $("edTools").children) b.className = b.dataset.v === ed.tool ? "" : "sub";
+  $("edSnap").textContent = ed.snap === 1 ? "16分" : ed.snap === 2 ? "8分" : "自由";
+  $("edRate").textContent = ed.rate + "倍";
+  $("edClick").textContent = ed.click ? "確認音あり" : "確認音なし";
+}
+function beep(){
+  const o = actx.createOscillator(), v = actx.createGain(), now = actx.currentTime;
+  o.frequency.value = 1500; v.gain.setValueAtTime(.35, now); v.gain.exponentialRampToValueAtTime(.001, now + .05);
+  o.connect(v); v.connect(actx.destination); o.start(now); o.stop(now + .06);
+}
+function edLayout(){
+  const W = edcv.clientWidth, H = edcv.clientHeight, waveH = Math.max(60, H*.34);
+  return {W, H, waveH, row:(H - waveH)/LANES, x0:Math.round(W*.25)};
+}
+function drawEditor(t){
+  const {W, H, waveH, row, x0} = edLayout(), r = Math.min(2, devicePixelRatio || 1), a = source.analysis;
+  if (edcv.width !== Math.round(W*r) || edcv.height !== Math.round(H*r)){ edcv.width = Math.round(W*r); edcv.height = Math.round(H*r); }
+  eg.setTransform(r,0,0,r,0,0); eg.clearRect(0,0,W,H);
+  const playing = source.isPlaying(), xOf = time => x0 + (time - t)*ed.px, tOf = x => t + (x - x0)/ed.px;
+  $("edPlay").textContent = playing ? "⏸ 停止" : "▶ 再生";
+  if (playing && ed.click && ed.notes.some(n => n.t > ed.last && n.t <= t)) beep();
+  ed.last = playing ? t : -1;
+  // 波形(青)、全体の音の立ち上がり(橙)、歌や楽器の立ち上がり(緑)
+  for (let x = 0; x < W; x++){
+    const time = tOf(x);
+    if (time < 0 || time > a.duration) continue;
+    const h = (source.wave[(time*100) | 0] || 0)*waveH*.48;
+    eg.fillStyle = "rgba(90,150,255,.55)"; eg.fillRect(x, waveH/2 - h, 1, h*2 + 1);
+  }
+  for (const [arr, max, color] of [[a.env, ed.nd, "#ffb35c"], [a.mel, ed.nm, "#5dffb0"]]){
+    eg.strokeStyle = color; eg.lineWidth = 1.5; eg.beginPath();
+    for (let x = 0; x < W; x += 1){
+      const from = Math.round((tOf(x) - a.lag)*a.fps), to = Math.max(from + 1, Math.round((tOf(x+1) - a.lag)*a.fps));
+      let v = 0;
+      for (let i = Math.max(0, from); i < Math.min(arr.length, to); i++) v = Math.max(v, arr[i]);
+      const y = waveH - 2 - Math.min(1, v/max)*(waveH - 8);
+      x ? eg.lineTo(x, y) : eg.moveTo(x, y);
+    }
+    eg.stroke();
+  }
+  for (let i = 0; i < LANES; i++){ eg.fillStyle = i % 2 ? "#14182e" : "#1a1f3a"; eg.fillRect(0, waveH + i*row, W, row); }
+  // 拍の線
+  const unit = 60/cfg.bpm/4;
+  for (let k = Math.ceil((tOf(0) - cfg.offset)/unit); cfg.offset + k*unit < tOf(W); k++){
+    const x = xOf(cfg.offset + k*unit), beat = k % 4 === 0;
+    eg.fillStyle = beat ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.1)";
+    eg.fillRect(x, beat ? 0 : waveH, 1, H);
+  }
+  for (const n of ed.notes){
+    const x = xOf(n.t), y = waveH + n.lane*row, end = n.type === "hold" ? xOf(n.end) : x;
+    if (end < -20 || x > W + 20) continue;
+    if (n.type === "hold"){ eg.fillStyle = "rgba(60,220,160,.6)"; eg.fillRect(x, y + row*.25, end - x, row*.5); }
+    eg.fillStyle = n.type === "flick" ? "#ff4fae" : n.type === "hold" ? "#5dffb0" : "#5fd0ff";
+    eg.fillRect(x - 6, y + 2, 12, row - 4);
+    if (n.type === "flick"){ eg.fillStyle = "#fff"; eg.beginPath(); eg.moveTo(x-5, y+row*.65); eg.lineTo(x, y+row*.25); eg.lineTo(x+5, y+row*.65); eg.fill(); }
+    eg.fillStyle = "rgba(255,255,255,.5)"; eg.fillRect(x, 0, 1, waveH*.25);
+  }
+  eg.fillStyle = "#ff5c7a"; eg.fillRect(x0 - 1, 0, 2, H);
+  eg.fillStyle = "#fff"; eg.font = "12px -apple-system,sans-serif"; eg.textAlign = "left";
+  for (let i = 0; i < LANES; i++) eg.fillText(i + 1, 4, waveH + i*row + row/2 + 4);
+  eg.fillText(`${Math.floor(Math.max(0,t)/60)}:${(Math.max(0,t) % 60).toFixed(2).padStart(5,"0")} / ${ed.notes.length}個`, 4, 13);
+}
+const edSnapTime = time => { const u = 60/cfg.bpm/4*ed.snap; return Math.max(0, ed.snap ? cfg.offset + Math.round((time - cfg.offset)/u)*u : time); };
+function edPush(){ ed.undo.push(ed.notes.map(n => ({...n}))); if (ed.undo.length > 60) ed.undo.shift(); ed.dirty = true; }
+let drag = null;
+edcv.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  const r = edcv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, L = edLayout(), t = source.time();
+  drag = {x, y, t, time:t + (x - L.x0)/ed.px, lane:y < L.waveH ? -1 : Math.min(5, Math.floor((y - L.waveH)/L.row)), moved:false, made:null};
+  try { edcv.setPointerCapture(e.pointerId); } catch(err){}
+});
+edcv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const r = edcv.getBoundingClientRect(), dx = e.clientX - r.left - drag.x;
+  if (!drag.moved && Math.abs(dx) < 8) return;
+  drag.moved = true;
+  if (ed.tool === "hold" && drag.lane >= 0){           // 長押し: なぞった長さ
+    if (!drag.made){ edPush(); drag.made = {t:edSnapTime(drag.time), lane:drag.lane, type:"hold"}; drag.made.end = drag.made.t + .1; ed.notes.push(drag.made); }
+    drag.made.end = Math.max(drag.made.t + 60/cfg.bpm/4, edSnapTime(drag.time + dx/ed.px));
+  } else source.seek(Math.max(0, Math.min(source.duration() - .1, drag.t - dx/ed.px)));
+});
+edcv.addEventListener("pointerup", () => {
+  const d = drag; drag = null;
+  if (!d || d.moved) return;
+  if (d.lane < 0) return source.seek(Math.max(0, d.time));         // 波形を押すとその位置へ
+  const near = 11/ed.px;
+  const i = ed.notes.findIndex(n => n.lane === d.lane && d.time >= n.t - near && d.time <= (n.type === "hold" ? n.end : n.t) + near);
+  if (i < 0 && ed.tool === "del") return;
+  edPush();
+  if (i >= 0){
+    const n = ed.notes[i];
+    if (ed.tool === "del" || ed.tool === n.type) return void ed.notes.splice(i, 1);
+    n.type = ed.tool;
+    if (n.type === "hold") n.end = n.t + 60/cfg.bpm; else delete n.end;
+    return;
+  }
+  const n = {t:edSnapTime(d.time), lane:d.lane, type:ed.tool};
+  if (n.type === "hold") n.end = n.t + 60/cfg.bpm;
+  ed.notes.push(n);
+});
+edcv.addEventListener("pointercancel", () => drag = null);
+function edStore(){
+  const list = quantize(ed.notes, 0);
+  if (!list.length){ alert("ノーツがありません。"); return null; }
+  let c = null;
+  if (ed.id){
+    const all = loadCharts(), k = songKey(), i = (all[k] || []).findIndex(o => String(o.id) === ed.id);
+    if (i >= 0){ c = cleanChart({id:ed.id, name:ed.name, notes:list, climax:ed.climax}); all[k][i] = c; if (!storeCharts(all)) c = null; }
+  }
+  if (!c) c = addChart(ed.name, list, ed.climax);
+  if (!c){ alert("保存できませんでした。"); return null; }
+  ed.id = c.id; ed.dirty = false; chosen = c;
+  return c;
+}
+function closeEditor(){ source.pause(); source.setRate(1); $("editor").hidden = true; ed = null; drag = null; }
+$("edPlay").onclick = () => source.isPlaying() ? source.pause() : source.play();
+$("edRate").onclick = () => { ed.rate = ed.rate === 1 ? .7 : ed.rate === .7 ? .5 : 1; source.setRate(ed.rate); edButtons(); };
+for (const b of $("edTools").children) b.onclick = () => { ed.tool = b.dataset.v; edButtons(); };
+$("edSnap").onclick = () => { ed.snap = ed.snap === 1 ? 2 : ed.snap === 2 ? 0 : 1; edButtons(); };
+$("edIn").onclick = () => ed.px = Math.min(600, ed.px*1.4);
+$("edOut").onclick = () => ed.px = Math.max(50, ed.px/1.4);
+$("edClick").onclick = () => { ed.click = !ed.click; edButtons(); };
+$("edUndo").onclick = () => { if (ed.undo.length) ed.notes = ed.undo.pop(); };
+$("edSave").onclick = () => { if (edStore()){ $("edSave").textContent = "保存済み"; setTimeout(() => $("edSave").textContent = "保存", 1200); } };
+$("edTest").onclick = () => {
+  const at = Math.max(0, source.time() - 1.5);
+  if (!edStore()) return;
+  closeEditor(); editFrom = at; start();
+};
+$("edClose").onclick = () => { if (ed.dirty && !confirm("保存していない変更があります。閉じますか?")) return; closeEditor(); ready(); };
 
 showCfg();
 </script>
