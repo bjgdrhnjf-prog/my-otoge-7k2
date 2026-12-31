@@ -123,7 +123,7 @@ select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#ff
 <div id="title" class="screen">
   <div class="logo"><b>NIGHT FISH BEAT</b><span>夜の音魚</span></div>
   <div class="tap">TAP TO START</div>
-  <div class="ver">第7版・曲選択</div>
+  <div class="ver">第7.1版・表示修正</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -1228,13 +1228,19 @@ function drawBand(sec, pulse, k, cols){
   }
 }
 function draw(t){
+  // 回転やバーの出入りで画面の大きさが変わったら作り直す
+  const sw = $("stage").clientWidth, sh = $("stage").clientHeight;
+  if (sw && sh && (sw !== geo.W || sh !== geo.H)){ resize(); window.scrollTo(0,0); }
   const {W, H, judgeY, cx} = geo, now = performance.now();
   let pulse = 0;
   if (source && source.isPlaying()){
     const beat = 60/cfg.bpm, ph = ((((t - cfg.offset)/beat) % 1) + 1) % 1;
     pulse = Math.pow(1 - ph, 3);
   }
-  g.clearRect(0,0,W,H);
+  // 毎フレーム拡大率を設定し直し、画面全体を消してから描く(iOSで描画の状態が戻ることがあるため)
+  g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over";
+  g.clearRect(0,0,cv.width,cv.height);
+  g.setTransform(cv.width/W,0,0,cv.height/H,0,0);
   drawStage(now, pulse, state === "playing" && inRanges(t, climax));
   // レーン
   const floor = g.createLinearGradient(0,0,0,H);
