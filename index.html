@@ -145,6 +145,24 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
 #decide{border-radius:2px;background:linear-gradient(90deg,#1f4fe0,#8a2fc4);box-shadow:inset 0 0 0 1px #fff,0 0 18px rgba(110,120,255,.8)}
 #panel button{border-radius:3px}
 #select{background:rgba(1,2,12,.25)}
+/* 開始前の画面 */
+#panel.ready{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;border-radius:0;top:0;bottom:0;right:0;left:0;padding:10px 12px 8px;box-shadow:none;background:radial-gradient(ellipse at 50% 52%,rgba(20,60,190,.55),rgba(1,2,14,.86) 70%)}
+#panel.ready[hidden]{display:none}
+.yt #panel.ready{left:208px}
+.rd-title{font-size:19px;font-weight:200;letter-spacing:.28em;color:#fff;text-shadow:0 0 12px #4f7dff;max-width:90vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#panel.ready #info{margin:2px 0 0;font-size:11px;letter-spacing:.2em;color:#9fc0ff}
+#panel.ready .rd-guide{margin:4px 0 0;font-size:11px;font-weight:400;color:#ffe9a0}
+.rd-main{flex:1;min-height:96px;display:flex;align-items:center;justify-content:center}
+#panel.ready .startBtn{position:relative;width:min(300px,70vw);height:74px;margin:0;border-radius:0;font-size:22px;font-weight:300;letter-spacing:.3em;text-indent:.3em;color:#fff;background:linear-gradient(90deg,transparent,rgba(30,90,255,.7) 18%,rgba(40,110,255,.85) 50%,rgba(30,90,255,.7) 82%,transparent);box-shadow:none;border-top:1px solid #dbe8ff;border-bottom:1px solid #dbe8ff;text-shadow:0 0 10px #fff;animation:breathe 1.6s ease-in-out infinite}
+#panel.ready .startBtn::before,#panel.ready .startBtn::after{content:"";position:absolute;top:50%;margin-top:-6px;border:6px solid transparent}
+#panel.ready .startBtn::before{left:20px;border-left:10px solid #8ff4ff}
+#panel.ready .startBtn::after{right:20px;border-right:10px solid #8ff4ff}
+@keyframes breathe{50%{filter:brightness(1.45)}}
+.rd-charts{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px;max-height:62px;overflow:auto;width:100%}
+.rd-charts:empty{display:none}
+#panel.ready .rd-charts button{margin:1px;padding:4px 9px;font-size:11px}
+.rd-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:100%;padding-top:5px;border-top:1px solid rgba(170,200,255,.25)}
+#panel.ready .rd-tools button{margin:0;padding:6px 9px;font-size:11px;font-weight:400;background:transparent;color:#c9dcff}
 </style>
 </head>
 <body>
@@ -154,7 +172,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
 <div id="title" class="screen">
   <div class="logo"><b>NIGHT FISH BEAT</b><span>夜の音魚</span></div>
   <div class="tap">TAP TO START</div>
-  <div class="ver">第9版・ライブ照明</div>
+  <div class="ver">第10版・拍で動く模様</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -878,6 +896,24 @@ function ready(){
      ["曲選択へ", quit, "sub"]]);
   info();
   chartList();
+  layoutReady();
+}
+function layoutReady(){
+  const p = $("panel"), make = cls => { const d = document.createElement("div"); d.className = cls; return d; };
+  const head = make("rd-head"), title = make("rd-title"), main = make("rd-main"), charts = make("rd-charts"), tools = make("rd-tools");
+  title.textContent = current() ? current().title : "";
+  const buttons = [...p.children].filter(e => e.tagName === "BUTTON");
+  const first = buttons.shift();
+  first.className = "startBtn";
+  head.append(title, $("info"));
+  const guide = [...p.children].find(e => e.tagName === "P" && !e.classList.contains("rot") && e.querySelector("b"));
+  if (guide){ guide.className = "rd-guide"; head.appendChild(guide); }
+  for (const e of [...p.children]) if (e.classList.contains("chart")) charts.appendChild(e);
+  for (const e of [...p.children]) if (e.tagName === "P" && !e.classList.contains("rot")) e.remove();
+  main.appendChild(first);
+  tools.append(...buttons);
+  p.append(head, main, charts, tools);
+  p.className = "ready";
 }
 // この曲の保存済み譜面(選んでから「ゲーム開始」)
 function chartList(){
@@ -1056,7 +1092,7 @@ function quit(){
   if (current()) startPreview(current());
 }
 function panel(html, buttons){
-  const p = $("panel"); p.innerHTML = "<p class='rot'>iPhoneを横向きにしてください</p>" + html; p.hidden = false; $("pauseBtn").hidden = true; $("pauseBtn").textContent = "Ⅱ";
+  const p = $("panel"); p.className = ""; p.innerHTML = "<p class='rot'>iPhoneを横向きにしてください</p>" + html; p.hidden = false; $("pauseBtn").hidden = true; $("pauseBtn").textContent = "Ⅱ";
   for (const [label, fn, cls, id] of buttons){
     const b = document.createElement("button");
     b.textContent = label; if (cls) b.className = cls; if (id) b.id = id;
@@ -1185,38 +1221,92 @@ function beam(c, x, y, angle, len, spread, color, a){    // 根元が細く、�
   gr.addColorStop(0, `rgba(${color},${a})`); gr.addColorStop(1, `rgba(${color},0)`);
   c.fillStyle = gr; c.beginPath(); c.moveTo(x,y); c.lineTo(ex+nx, ey+ny); c.lineTo(ex-nx, ey-ny); c.closePath(); c.fill();
 }
-// 青い照明と三角のスクリーン
-function triangleLights(c, W, H, sec, pulse, a, fill){
-  const cx = W/2, base = H*.74, top = H*.13, half = Math.min(W*.3, (base - top)*.95);
-  c.save(); c.globalCompositeOperation = "lighter";
-  haze(c, cx, H*.55, W*.6, `rgba(40,90,255,${(.3 + .12*pulse)*a})`);
-  for (const [fx, d] of [[.08,.55],[.92,-.55]]){
-    const ang = Math.PI/2 - d + Math.sin(sec*.4 + fx*9)*.16;
-    beam(c, W*fx, -5, ang, H*1.3, H*.1, "150,190,255", .28*a);
-  }
-  const path = () => { c.beginPath(); c.moveTo(cx, top); c.lineTo(cx + half, base); c.lineTo(cx - half, base); c.closePath(); };
-  if (fill){
-    if (!grain) triTexture();
-    c.save(); path(); c.clip(); c.globalAlpha = (.34 + .16*pulse)*a;
-    c.drawImage(grain, cx - half, top, half*2, base - top); c.restore();
-  }
-  for (const [w, al] of [[12,.12],[5,.3],[1.5,.95]]){     // にじむ輪郭
-    path(); c.strokeStyle = `rgba(170,210,255,${al*a*(.75 + .25*pulse)})`; c.lineWidth = w; c.stroke();
-  }
-  // 屋根のように伸びる点線の光
-  c.lineCap = "round";
-  for (const d of [-1,1]) for (let row = 0; row < 2; row++){
-    const x0 = cx + d*(half*.32 + row*half*.42), y0 = top*.3, x1 = x0 + d*half*.95, y1 = base*.62;
-    for (let i = 0; i < 7; i++){
-      const p = i/7, q = p + .09, on = (i - Math.floor(sec*5) + 700) % 7 < 3 ? 1 : .35;
-      c.strokeStyle = `rgba(200,225,255,${.8*on*a})`; c.lineWidth = 2.5;
-      c.beginPath(); c.moveTo(x0 + (x1-x0)*p, y0 + (y1-y0)*p); c.lineTo(x0 + (x1-x0)*q, y0 + (y1-y0)*q); c.stroke();
+const seeded = n => { let x = (Math.abs(n*2654435761) % 2147483646) + 1; return () => (x = (x*48271) % 2147483647)/2147483647; };
+// 模様の形。u は左右(-1〜1)、v は上下(0=頂点, 1=底)
+function netPattern(c, kind, n, X, Y){
+  const rnd = seeded(n*31 + 7), line = (u1,v1,u2,v2) => { c.moveTo(X(u1),Y(v1)); c.lineTo(X(u2),Y(v2)); };
+  c.beginPath();
+  if (kind === 0){                                       // 縦のジグザグ
+    for (let row = 0; row < 2; row++) for (let i = 0; i <= 26; i++){
+      const u = -1 + i/13 + row*.038, v = i % 2 ? .06 + row*.22 : 1;
+      i ? c.lineTo(X(u),Y(v)) : c.moveTo(X(u),Y(v));
     }
+  } else if (kind === 1){                                // ひし形の網
+    for (let i = -10; i <= 10; i++){ line(i/6 - .8, 0, i/6 + .8, 1); line(i/6 + .8, 0, i/6 - .8, 1); }
+  } else if (kind === 2){                                // 丸いドームの網
+    for (let i = -6; i <= 6; i++){ c.moveTo(X(i/8.5),Y(1)); c.quadraticCurveTo(X(i/7 + .22),Y(.05), X(-i/20),Y(.24)); }
+    for (let i = -6; i <= 6; i++){ c.moveTo(X(i/8.5),Y(1)); c.quadraticCurveTo(X(i/7 - .22),Y(.05), X(-i/20),Y(.24)); }
+    for (const v of [.42,.6,.8]){ c.moveTo(X(-v*.75),Y(v + .08)); c.quadraticCurveTo(X(0),Y(v - .14), X(v*.75),Y(v + .08)); }
+  } else if (kind === 3){                                // 交差する直線
+    for (let i = 0; i < 16; i++) line(rnd()*2 - 1, rnd()*.7, rnd()*2 - 1, .5 + rnd()*.5);
+  } else if (kind === 4){                                // 頂点から垂れる布のような網
+    for (let i = -8; i <= 8; i++){ c.moveTo(X(0),Y(.02)); c.quadraticCurveTo(X(i/22),Y(.78), X(i/8),Y(1)); }
+    for (const v of [.35,.52,.68,.84]){ c.moveTo(X(-v),Y(v)); c.quadraticCurveTo(X(0),Y(v + .17), X(v),Y(v)); }
+  } else {                                               // 光の粒
+    for (let i = 0; i < 90; i++){ const v = Math.sqrt(rnd()), u = (rnd()*2 - 1)*v; c.moveTo(X(u),Y(v)); c.lineTo(X(u) + 1.5,Y(v) + 1.5); }
+  }
+}
+// 模様は最初に一度だけ画像にしておき、毎フレームは貼るだけにする(軽くするため)
+const netCache = new Map();
+function netSprite(kind, variant){
+  const key = kind*10 + variant;
+  let img = netCache.get(key);
+  if (img) return img;
+  img = document.createElement("canvas"); img.width = 512; img.height = 320;
+  const c = img.getContext("2d"), X = u => 256 + u*256, Y = v => v*320;
+  c.beginPath(); c.moveTo(256, 0); c.lineTo(512, 320); c.lineTo(0, 320); c.closePath(); c.clip();
+  netPattern(c, kind, variant, X, Y);
+  c.lineCap = "round";
+  c.strokeStyle = "rgba(110,170,255,.25)"; c.lineWidth = 8; c.stroke();
+  c.setLineDash(kind === 5 ? [] : [3.5, 3.5]);            // LEDの粒のような線
+  c.strokeStyle = "rgba(235,244,255,.95)"; c.lineWidth = kind === 5 ? 4 : 2.2; c.stroke();
+  netCache.set(key, img);
+  return img;
+}
+// beat は曲の何拍目か(小数)。1拍ごとに模様が出て、消えながら次の形へ
+function beatNet(c, cx, top, base, half, beat, a){
+  const step = !cfg.calm && cfg.bpm > 150 ? 2 : 1;       // 速い曲は2拍ごと(点滅しすぎないように)
+  const b = cfg.calm ? 0 : beat/step, n = Math.floor(b), ph = b - n, slot = ((n % 8) + 8) % 8;
+  if (!cfg.calm && slot === 7) return;                    // 時々消して間を作る
+  const kind = cfg.calm ? 1 : [0,1,2,4,3,1,5,2][slot];
+  const env = cfg.calm ? .45 : .12 + .88*Math.pow(1 - ph, 1.4), grow = cfg.calm ? 1 : .93 + .07*Math.min(1, ph*5);
+  const variant = kind === 3 || kind === 5 ? ((Math.floor(n/8) % 3) + 3) % 3 : 0;
+  c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = Math.min(1, env*a);
+  c.drawImage(netSprite(kind, variant), cx - half*grow, base - (base - top)*grow, half*2*grow, (base - top)*grow);
+  c.restore();
+}
+function lamp(c, x, y, size, white, a){
+  haze(c, x, y, size*3.4, white ? `rgba(220,230,255,${.55*a})` : `rgba(0,190,255,${.45*a})`);
+  c.fillStyle = white ? `rgba(255,255,255,${a})` : `rgba(90,235,255,${a})`;
+  c.fillRect(x - size, y - size*.45, size*2, size*.9);
+}
+// 2本の線に沿って並ぶランプ。白い光が拍に合わせて上っていく
+function lampRows(c, pos, count, beat, pulse, a, size){
+  const at = cfg.calm ? -1 : ((Math.floor(beat*2) % count) + count) % count;
+  c.save(); c.globalCompositeOperation = "lighter";
+  for (let i = 0; i < count; i++) for (const side of [-1, 1]){
+    const [x, y] = pos(side, i/(count - 1));
+    lamp(c, x, y, size, i === at, (.55 + .45*pulse)*a);
   }
   c.restore();
 }
+// 青い照明と三角のスクリーン
+function triangleLights(c, W, H, sec, pulse, a, beat){
+  const cx = W/2, base = H*.76, top = H*.1, half = Math.min(W*.34, (base - top)*1.05);
+  c.save(); c.globalCompositeOperation = "lighter";
+  haze(c, cx, H*.6, W*.55, `rgba(0,80,230,${(.3 + .16*pulse)*a})`);
+  for (let i = 0; i < 6; i++){                           // 奥から上へ伸びる青い光
+    const ang = -Math.PI/2 + (i - 2.5)*.17 + Math.sin(sec*.5 + i)*.03;
+    beam(c, cx + (i - 2.5)*half*.14, base, ang, H, 11, "40,110,255", (.34 + .22*pulse)*a);
+  }
+  c.restore();
+  beatNet(c, cx, top + H*.07, base, half*.82, beat, a);
+  lampRows(c, (side, p) => [cx + side*(half*1.04 - p*(half*.94)), base - p*(base - top)], 10, beat, pulse, a, Math.max(3.5, H*.016));
+}
 // 紫の煙と横一線の光、扇状のレーザー
-function laserLights(c, W, H, sec, pulse, a){
+function laserLights(c, W, H, sec, pulse, a, beat = 0){
+  const bn = Math.floor(beat), ease = Math.min(1, (beat - bn)*3.5), turn = m => [-.4,.15,.42,-.12][((m % 4) + 4) % 4];
+  const snap = cfg.calm ? 0 : turn(bn - 1) + (turn(bn) - turn(bn - 1))*ease;
   const y = H*.64;
   c.save(); c.globalCompositeOperation = "lighter";
   haze(c, W/2, H*.3, W*.62, `rgba(150,40,190,${(.34 + .14*pulse)*a})`);
@@ -1225,11 +1315,11 @@ function laserLights(c, W, H, sec, pulse, a){
     c.fillStyle = `rgba(255,${al === 1 ? 190 : 80},245,${al*a})`; c.fillRect(W*.06, y - w/2, W*.88, w);
   }
   [[.22,"120,240,230"],[.4,"210,235,255"],[.6,"210,235,255"],[.78,"120,240,230"]].forEach(([fx, color], e) => {
-    const x = W*fx, sweep = Math.sin(sec*.55 + e*1.7)*.45;
+    const x = W*fx, sweep = snap*(e % 2 ? 1 : -1) + Math.sin(sec*.55 + e*1.7)*.08;
     haze(c, x, y + 8, 16, `rgba(${color},${.9*a})`);
     for (let i = 0; i < 4; i++){
       const ang = -Math.PI/2 + (i - 1.5)*.36 + sweep*(e < 2 ? 1 : -1);
-      beam(c, x, y + 8, ang, H*1.1, 7, color, (.24 + .2*pulse)*a);
+      beam(c, x, y + 8, ang, H*1.1, 7, color, (.2 + .26*pulse)*a);
       c.strokeStyle = `rgba(${color},${(.25 + .2*pulse)*a})`; c.lineWidth = .8;
       c.beginPath(); c.moveTo(x, y + 8); c.lineTo(x + Math.cos(ang)*H*1.1, y + 8 + Math.sin(ang)*H*1.1); c.stroke();
     }
@@ -1252,14 +1342,21 @@ function crowd(c, W, H, sec, lift){
 function drawStage(now, pulse, hot){
   const {W, H} = geo, k = cfg.calm ? .35 : 1, video = !!$("bg").firstChild;
   const sec = cfg.calm ? 0 : now/1000*(hot ? 1.8 : 1), p = pulse*k;
+  const beat = source && source.isPlaying() ? (source.time() - cfg.offset)*cfg.bpm/60 : now/1000*2.2;
   if (!video){
     const sky = g.createLinearGradient(0,0,0,H);
-    sky.addColorStop(0,"#01020c"); sky.addColorStop(.7, hot ? "#1c0833" : "#071348"); sky.addColorStop(1,"#02030c");
+    sky.addColorStop(0,"#01020c"); sky.addColorStop(.7, hot ? "#1c0833" : "#051045"); sky.addColorStop(1,"#02030c");
     g.fillStyle = sky; g.fillRect(0,0,W,H);
+    g.save(); g.globalCompositeOperation = "lighter";
+    haze(g, W/2, H*.35, W*.6, `rgba(0,80,230,${.24 + .16*p})`);
+    g.restore();
   }
-  // 普段は青と三角、サビは紫とレーザー。動画がある時は控えめにする
-  if (hot) laserLights(g, W, H, sec, p, video ? .45 : .85);
-  else triangleLights(g, W, H, sec, p, video ? .35 : .8, !video);
+  if (hot) laserLights(g, W, H, sec, p, video ? .45 : .8, beat);
+  // 模様は中央(レーン越し)と左右の空いた所に。動画がある時は控えめ
+  const a = video ? .4 : 1;
+  beatNet(g, W/2, H*.02, H*.82, W*.4, beat, a*.75);
+  for (const x of [W*.13, W*.87]) beatNet(g, x, H*.14, H*.66, Math.min(W*.17, H*.5), beat, a);
+  lampRows(g, (side, q) => { const y = H*(.82 - .74*q); return [lx(side < 0 ? 0 : LANES, y) + side*(14 + 16*y/H), y]; }, 9, beat, p, video ? .6 : .9, Math.max(3, H*.013));
   crowd(g, W, H, sec, p*5);
 }
 function drawNotes(t){
@@ -1319,7 +1416,7 @@ function draw(t){
   drawStage(now, pulse, state === "playing" && inRanges(t, climax));
   // レーン
   const floor = g.createLinearGradient(0,0,0,H);
-  floor.addColorStop(0,"rgba(30,40,110,.55)"); floor.addColorStop(1,"rgba(6,6,26,.9)");
+  floor.addColorStop(0,"rgba(8,16,70,.28)"); floor.addColorStop(1,"rgba(3,4,20,.82)");
   g.fillStyle = floor;
   for (let i = 0; i < LANES; i++) quad(i, 0, H, 0);
   g.save(); g.globalCompositeOperation = "lighter";
@@ -1828,7 +1925,7 @@ async function startPreview(s){
   pvNode.loop = true; pvNode.loopStart = at; pvNode.loopEnd = end;
   const vol = actx.createGain(), t0 = actx.currentTime;
   vol.gain.setValueAtTime(.001, t0); vol.gain.linearRampToValueAtTime(.8, t0 + .8);
-  pvNode.connect(vol); vol.connect(actx.destination); pvNode.start(t0, at);
+  pvNode.connect(vol); vol.connect(actx.destination); pvNode.start(t0, at); pvNode.t0 = t0;
   if (file.type.startsWith("video") || /\.(mp4|mov|m4v)$/i.test(file.name)){
     const v = $("pvVideo");
     v.muted = true; v.src = pvUrl = URL.createObjectURL(file); v.hidden = false; $("jacket").hidden = true;
@@ -1950,10 +2047,14 @@ function menuLoop(now){
   const sky = mg.createLinearGradient(0,0,0,H);
   sky.addColorStop(0,"#01020c"); sky.addColorStop(.7, choosing ? "#150728" : "#061042"); sky.addColorStop(1,"#02030c");
   mg.fillStyle = sky; mg.fillRect(0,0,W,H);
-  // テンポ132のゆるい明滅
-  const pulse = cfg.calm ? 0 : Math.pow(1 - (now/1000*2.2 % 1), 3)*.6;
-  if (choosing) laserLights(mg, W, H, sec, pulse, .8);
-  else triangleLights(mg, W, H, sec, pulse, 1, true);
+  // 普段はテンポ132。試聴中で曲のBPMが分かればそれに合わせる
+  let beat = now/1000*2.2;
+  if (choosing && pvNode && cfg.bpm) beat = (pvNode.loopStart + (actx.currentTime - pvNode.t0) % (pvNode.loopEnd - pvNode.loopStart) - cfg.offset)*cfg.bpm/60;
+  const pulse = cfg.calm ? 0 : Math.pow(1 - (beat - Math.floor(beat)), 3)*.6;
+  if (choosing){
+    laserLights(mg, W, H, sec, pulse, .75, beat);
+    beatNet(mg, W*.25, H*.08, H*.85, W*.24, beat, .5);
+  } else triangleLights(mg, W, H, sec, pulse, .9, beat);
   crowd(mg, W, H, sec, pulse*5);
 }
 requestAnimationFrame(menuLoop);
