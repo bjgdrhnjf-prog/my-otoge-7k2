@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>マイ音ゲー</title>
+<title>NFBeat</title>
+<meta name="apple-mobile-web-app-title" content="NFBeat">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:#0b0d1a;color:#eef;font:15px -apple-system,sans-serif}
@@ -163,6 +164,9 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
 #panel.ready .rd-charts button{margin:1px;padding:4px 9px;font-size:11px}
 .rd-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:100%;padding-top:5px;border-top:1px solid rgba(170,200,255,.25)}
 #panel.ready .rd-tools button{margin:0;padding:6px 9px;font-size:11px;font-weight:400;background:transparent;color:#c9dcff}
+.logo{width:min(70vw,440px)}
+.logo svg{display:block;width:100%;height:auto;filter:drop-shadow(0 0 5px #bcd4ff) drop-shadow(0 0 16px #3f6bff)}
+.unofficial{position:absolute;left:10px;bottom:8px;font-size:10px;color:#8890b8}
 </style>
 </head>
 <body>
@@ -170,9 +174,18 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
 <canvas id="menubg"></canvas>
 
 <div id="title" class="screen">
-  <div class="logo"><b>NIGHT FISH BEAT</b><span>夜の音魚</span></div>
-  <div class="tap">TAP TO START</div>
-  <div class="ver">第11版・表示の切り替え</div>
+  <div class="logo" aria-label="NFBeat">
+    <svg viewBox="0 0 420 110" role="img">
+      <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="square">
+        <path d="M12 94V16L66 94V16M22 94V45L56 94M22 16L66 80"/>
+        <path d="M92 94V16H142M102 94V26H142M102 52H132M102 62H132"/>
+      </g>
+      <text x="156" y="94" fill="#fff" font-family="-apple-system,'Helvetica Neue',sans-serif" font-size="107" font-weight="100" textLength="250" lengthAdjust="spacingAndGlyphs">Beat</text>
+    </svg>
+  </div>
+  <div class="tap" id="tapText">TAP SCREEN</div>
+  <small class="unofficial">非公式・個人用</small>
+  <div class="ver">第12版・NFBeat</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -259,6 +272,11 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
   <select id="se"><option value="0">なし</option><option value="0.25">小さい</option><option value="0.5">ふつう</option><option value="1">大きい</option></select>
   <label><input type="checkbox" id="nofail"> 練習モード(ミスが続いても終了しない)</label>
   <label><input type="checkbox" id="calm"> 光の演出を控えめにする</label>
+  <label for="bgm">スタート画面の曲</label>
+  <select id="bgm"><option value="orig">オリジナル曲</option><option value="file">自分の音源(最初の30秒)</option><option value="off">なし</option></select>
+  <button id="bgmPick" class="sub">自分の音源を選ぶ</button>
+  <input type="file" id="bgmFile" hidden accept="audio/*,.mp3,.m4a,.wav,.aac">
+  <small id="bgmName">購入した曲など、使ってよい音源を選んでください。この端末内にだけ保存されます。</small>
   <label><input type="checkbox" id="gameNet"> 曲のプレイ中も模様を出す</label>
   <label><input type="checkbox" id="bgv"> 動画の音源は、プレイ中に動画を流す</label>
   <label for="raise">判定ラインの高さ(高いほど、下の端を誤ってスワイプしにくい)</label>
@@ -298,7 +316,7 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",seType:"click",gameNet:false,bgv:true,raise:"1",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",seType:"click",gameNet:false,bgv:true,raise:"1",bgm:"orig",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 // BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
@@ -318,7 +336,7 @@ function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   if (!cfg.bpm) $("bpm").value = "";
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
-  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density; $("se").value = cfg.se; $("seType").value = cfg.seType; $("gameNet").checked = cfg.gameNet; $("bgv").checked = cfg.bgv; $("raise").value = cfg.raise;
+  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density; $("se").value = cfg.se; $("seType").value = cfg.seType; $("gameNet").checked = cfg.gameNet; $("bgv").checked = cfg.bgv; $("raise").value = cfg.raise; $("bgm").value = cfg.bgm;
   $("calm").checked = cfg.calm; $("auto").checked = cfg.auto; $("sabi").value = cfg.sabi || "";
   setDiff(cfg.diff);
   setMode(cfg.mode);
@@ -343,7 +361,7 @@ $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
-  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.gameNet = $("gameNet").checked; cfg.bgv = $("bgv").checked; cfg.raise = $("raise").value; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.seType = $("seType").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
+  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.gameNet = $("gameNet").checked; cfg.bgv = $("bgv").checked; cfg.raise = $("raise").value; cfg.bgm = $("bgm").value; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.seType = $("seType").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
 }
 
 function videoId(s){
@@ -1107,7 +1125,8 @@ function panel(html, buttons){
 }
 $("pauseBtn").onclick = pause;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden){ pause(); stopPreview(); }
+  if (document.hidden){ pause(); stopPreview(); stopBgm(); }
+  else if (!$("modes").hidden || (!$("title").hidden && titleReady)) startBgm();
   else if (!$("select").hidden && $("setup").hidden && current()) startPreview(current());
 });
 
@@ -1792,6 +1811,84 @@ function se(kind){
   else { env(.18, .07); osc("sine", 1320, 1760, .07); }
 }
 
+/* ===== スタート画面の曲 ===== */
+const BGM_KEY = "__title__", BGM_BPM = 124;
+let bgmNode = null, bgmOrig = null, bgmTicket = 0, bgmT0 = 0;
+// オリジナル曲: 16小節(約31秒)を端末内で一度だけ合成する
+async function makeBgm(){
+  const beat = 60/BGM_BPM, len = beat*64, rate = 44100;
+  const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const o = new Off(2, Math.ceil(len*rate), rate);
+  const tone = (type, f, t, dur, peak, attack = .005, cut = 0, f2 = 0) => {
+    const osc = o.createOscillator(), v = o.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(f, t);
+    if (f2) osc.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    v.gain.setValueAtTime(.0001, t); v.gain.linearRampToValueAtTime(peak, t + attack); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let last = v;
+    if (cut){ const lp = o.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = cut; v.connect(lp); last = lp; }
+    osc.connect(v); last.connect(o.destination); osc.start(t); osc.stop(t + dur + .02);
+  };
+  const noiseBuf = o.createBuffer(1, rate/5, rate), nd = noiseBuf.getChannelData(0);
+  for (let i = 0; i < nd.length; i++) nd[i] = Math.random()*2 - 1;
+  const hat = (t, peak, dur) => {
+    const n = o.createBufferSource(), hp = o.createBiquadFilter(), v = o.createGain(); n.buffer = noiseBuf;
+    hp.type = "highpass"; hp.frequency.value = 7500; v.gain.setValueAtTime(peak, t); v.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    n.connect(hp); hp.connect(v); v.connect(o.destination); n.start(t); n.stop(t + dur);
+  };
+  const hz = m => 440*Math.pow(2, (m - 69)/12);
+  const chords = [[57,60,64],[53,57,60],[48,52,55],[55,59,62]];   // Am F C G
+  for (let bar = 0; bar < 16; bar++){
+    const ch = chords[bar % 4], t = bar*4*beat;
+    for (const m of ch){ tone("sawtooth", hz(m), t, beat*4, .035, beat, 1400); tone("sawtooth", hz(m)*1.006, t, beat*4, .03, beat, 1400); }
+    for (let e = 0; e < 8; e++){
+      const at = t + e*beat/2;
+      if (bar >= 2) tone("square", hz(ch[0] - 24), at, beat*.4, e % 2 ? .13 : .07, .005, 500);
+      if (bar >= 4) for (let q = 0; q < 2; q++){ const i = e*2 + q; tone("triangle", hz(ch[[0,1,2,1][i % 4]] + (i % 8 < 4 ? 12 : 24)), at + q*beat/4, beat*.3, bar >= 8 ? .09 : .055); }
+      if (e % 2 && bar >= 2) hat(at, .12, .07);
+    }
+    for (let b = 0; b < 4; b++){
+      if (bar >= 4) tone("sine", 140, t + b*beat, .22, .55, .003, 0, 45);
+      if (bar >= 8 && b % 2) hat(t + b*beat, .22, .16);
+    }
+  }
+  return o.startRendering();
+}
+function stopBgm(){
+  bgmTicket++;
+  if (bgmNode){ bgmNode.stop(); bgmNode = null; }
+}
+async function startBgm(){
+  stopBgm();
+  const ticket = bgmTicket;
+  if (cfg.bgm === "off" || !actx) return;
+  if (navigator.audioSession) navigator.audioSession.type = "playback";
+  actx.resume();
+  let buf = null;
+  if (cfg.bgm === "file"){
+    let f = memFiles.get(BGM_KEY);
+    if (!f) try { f = await idb("readonly", st => st.get(BGM_KEY)); } catch(e){}
+    if (f) try { buf = await decodeFile(f); } catch(e){}
+  }
+  if (!buf) buf = bgmOrig || (bgmOrig = await makeBgm());
+  if (ticket !== bgmTicket || document.hidden) return;
+  bgmNode = actx.createBufferSource(); bgmNode.buffer = buf;
+  bgmNode.loop = true; bgmNode.loopStart = 0; bgmNode.loopEnd = Math.min(buf.duration, buf === bgmOrig ? buf.duration : 30);
+  bgmNode.orig = buf === bgmOrig;
+  const v = actx.createGain(); bgmT0 = actx.currentTime;
+  v.gain.setValueAtTime(.001, bgmT0); v.gain.linearRampToValueAtTime(.7, bgmT0 + .6);
+  bgmNode.connect(v); v.connect(actx.destination); bgmNode.start();
+}
+$("bgmPick").onclick = () => $("bgmFile").click();
+$("bgmFile").onchange = async () => {
+  const f = $("bgmFile").files[0];
+  if (!f) return;
+  memFiles.set(BGM_KEY, f);
+  let ok = true;
+  try { await idb("readwrite", st => st.put(f, BGM_KEY)); } catch(e){ ok = false; }
+  $("bgmFile").value = ""; $("bgm").value = cfg.bgm = "file";
+  $("bgmName").textContent = (ok ? "設定しました: " : "今回だけ使えます(保存できませんでした): ") + f.name;
+};
+
 /* ===== 曲の一覧(端末内に保存) ===== */
 const LKEY = "myOtogeLib", BKEY = "myOtogeBest", DEF_ID = "LIlZCmETvsY";
 const DIFFS = [["EASY","#5fe08a"],["NORMAL","#5fc8ff"],["HARD","#ffb04f"],["EXPERT","#ff5fa2"]];
@@ -1906,7 +2003,7 @@ async function startPreview(s){
         events:{onStateChange:() => {}, onReady:() => {
           pvReady = true;
           const now = current();
-          if (cfg.mode !== "yt" || $("select").hidden || !now) return;
+          if (!pvPlayer || cfg.mode !== "yt" || $("select").hidden || !now) return;
           pvPlayer.loadVideoById({videoId:now.id, startSeconds:pvStart});
         }}
       });
@@ -1996,13 +2093,18 @@ function renderSelect(){
   $("decide").disabled = !cur || (!yt && !curFile);
 }
 function openSelect(mode){
-  setMode(mode); $("selMsg").textContent = ""; $("addYt").hidden = true;
+  stopBgm(); setMode(mode); $("selMsg").textContent = ""; $("addYt").hidden = true;
   $("modes").hidden = true; $("select").hidden = false;
   pickSong(current());
 }
-$("title").onclick = () => { unlockAudio(); se("decide"); $("title").hidden = true; $("modes").hidden = false; };
+let titleReady = false;
+$("title").onclick = () => {
+  unlockAudio();
+  if (!titleReady && cfg.bgm !== "off"){ titleReady = true; $("tapText").textContent = "TAP TO START"; startBgm(); return; }
+  se("decide"); $("title").hidden = true; $("modes").hidden = false;
+};
 for (const [id, mode] of [["cardYt","yt"],["cardFile","file"]]) $(id).onclick = () => { setMode(mode); unlockAudio(); se("decide"); openSelect(mode); };
-$("back").onclick = () => { se("ui"); fileLoad++; stopPreview(); destroyYtPreview(); $("select").hidden = true; $("modes").hidden = false; };
+$("back").onclick = () => { se("ui"); fileLoad++; stopPreview(); destroyYtPreview(); $("select").hidden = true; $("modes").hidden = false; startBgm(); };
 // 選んだ音をその場で試し聴き
 for (const id of ["seType","se"]) $(id).onchange = () => { cfg.se = $("se").value; cfg.seType = $("seType").value; unlockAudio(); se("tap"); };
 $("openSet").onclick = () => { se("ui"); stopPreview(); destroyYtPreview(); showCfg(); $("msg").textContent = ""; $("setup").hidden = false; };
@@ -2055,6 +2157,7 @@ function menuLoop(now){
   mg.fillStyle = sky; mg.fillRect(0,0,W,H);
   // 普段はテンポ132。試聴中で曲のBPMが分かればそれに合わせる
   let beat = now/1000*2.2;
+  if (!choosing && bgmNode && bgmNode.orig) beat = (actx.currentTime - bgmT0)*BGM_BPM/60;
   if (choosing && pvNode && cfg.bpm) beat = (pvNode.loopStart + (actx.currentTime - pvNode.t0) % (pvNode.loopEnd - pvNode.loopStart) - cfg.offset)*cfg.bpm/60;
   const pulse = cfg.calm ? 0 : Math.pow(1 - (beat - Math.floor(beat)), 3)*.6;
   if (choosing){
