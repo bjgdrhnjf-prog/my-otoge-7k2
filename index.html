@@ -172,7 +172,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
 <div id="title" class="screen">
   <div class="logo"><b>NIGHT FISH BEAT</b><span>夜の音魚</span></div>
   <div class="tap">TAP TO START</div>
-  <div class="ver">第10版・拍で動く模様</div>
+  <div class="ver">第11版・表示の切り替え</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -259,6 +259,10 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
   <select id="se"><option value="0">なし</option><option value="0.25">小さい</option><option value="0.5">ふつう</option><option value="1">大きい</option></select>
   <label><input type="checkbox" id="nofail"> 練習モード(ミスが続いても終了しない)</label>
   <label><input type="checkbox" id="calm"> 光の演出を控えめにする</label>
+  <label><input type="checkbox" id="gameNet"> 曲のプレイ中も模様を出す</label>
+  <label><input type="checkbox" id="bgv"> 動画の音源は、プレイ中に動画を流す</label>
+  <label for="raise">判定ラインの高さ(高いほど、下の端を誤ってスワイプしにくい)</label>
+  <select id="raise"><option value="0">低め(以前の位置)</option><option value="1">高め</option><option value="2">もっと高め</option></select>
   <p hidden><button id="go">プレイ画面へ</button></p>
   <p id="msg" role="alert" style="color:#f99"></p>
   <label>保存した譜面のバックアップ</label>
@@ -294,7 +298,7 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",seType:"click",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",seType:"click",gameNet:false,bgv:true,raise:"1",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 // BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
@@ -314,7 +318,7 @@ function showCfg(){
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   if (!cfg.bpm) $("bpm").value = "";
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
-  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density; $("se").value = cfg.se; $("seType").value = cfg.seType;
+  $("shift").value = cfg.shift; $("shiftV").textContent = cfg.shift; $("nofail").checked = cfg.nofail; $("density").value = cfg.density; $("se").value = cfg.se; $("seType").value = cfg.seType; $("gameNet").checked = cfg.gameNet; $("bgv").checked = cfg.bgv; $("raise").value = cfg.raise;
   $("calm").checked = cfg.calm; $("auto").checked = cfg.auto; $("sabi").value = cfg.sabi || "";
   setDiff(cfg.diff);
   setMode(cfg.mode);
@@ -339,7 +343,7 @@ $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
-  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.seType = $("seType").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
+  cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.gameNet = $("gameNet").checked; cfg.bgv = $("bgv").checked; cfg.raise = $("raise").value; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.seType = $("seType").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
 }
 
 function videoId(s){
@@ -854,7 +858,7 @@ $("go").onclick = async () => {
   $("stage").className = cfg.mode === "yt" ? "yt" : "";
   $("ytbox").hidden = cfg.mode !== "yt";
   const picked = curFile;
-  setBackground(cfg.mode === "file" && picked && (picked.type.startsWith("video") || /\.(mp4|mov|m4v)$/i.test(picked.name)) ? picked : null);
+  setBackground(cfg.mode === "file" && cfg.bgv && picked && (picked.type.startsWith("video") || /\.(mp4|mov|m4v)$/i.test(picked.name)) ? picked : null);
   window.scrollTo(0,0);
   resetScore(); notes = []; climax = []; editFrom = 0; chosen = null; $("editor").hidden = true; recMode = false; state = "loading"; resize();
   panel("<p>読み込み中…</p>", [["曲選択へ", quit]]);
@@ -1156,7 +1160,7 @@ function resize(){
   if (!W || !H) return;
   cv.width = W*r; cv.height = H*r; cv.style.width = W+"px"; cv.style.height = H+"px";
   g.setTransform(r,0,0,r,0,0);
-  const th = 8, judgeY = H - Math.max(62, H*.2);
+  const th = 8, [low, ratio] = [[62,.2],[86,.27],[108,.33]][Number(cfg.raise) || 0], judgeY = H - Math.max(low, H*ratio);
   let bh = Math.min(W/2 - 8, 340), cx = W/2;
   if (cfg.mode === "yt" && W > H){
     // レーンがプレイヤー(右端200px/下端200px)に重ならない幅と中心を計算
@@ -1354,8 +1358,10 @@ function drawStage(now, pulse, hot){
   if (hot) laserLights(g, W, H, sec, p, video ? .45 : .8, beat);
   // 模様は中央(レーン越し)と左右の空いた所に。動画がある時は控えめ
   const a = video ? .4 : 1;
-  beatNet(g, W/2, H*.02, H*.82, W*.4, beat, a*.75);
-  for (const x of [W*.13, W*.87]) beatNet(g, x, H*.14, H*.66, Math.min(W*.17, H*.5), beat, a);
+  if (cfg.gameNet || (state !== "playing" && state !== "recording")){
+    beatNet(g, W/2, H*.02, H*.82, W*.4, beat, a*.75);
+    for (const x of [W*.13, W*.87]) beatNet(g, x, H*.14, H*.66, Math.min(W*.17, H*.5), beat, a);
+  }
   lampRows(g, (side, q) => { const y = H*(.82 - .74*q); return [lx(side < 0 ? 0 : LANES, y) + side*(14 + 16*y/H), y]; }, 9, beat, p, video ? .6 : .9, Math.max(3, H*.013));
   crowd(g, W, H, sec, p*5);
 }
