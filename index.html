@@ -193,7 +193,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
   </div>
   <div class="tap" id="tapText">TAP SCREEN</div>
   <small class="unofficial">非公式・個人用</small>
-  <div class="ver">第13版・NFBeat</div>
+  <div class="ver">第14版・NFBeat</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -2208,7 +2208,8 @@ function vsPlan(times, diff, seed){
       if (t - last[side] < L.gap) continue;
       balls.push(b = {t:-9, side, u:.5, hit:null}); serve = true;
     }
-    const h = {t, side, u:.1 + rnd()*.8, walls:Math.floor(rnd()*3), dir:rnd() < .5 ? -1 : 1, from:serve ? null : b.hit, start:serve ? t - L.flight : b.t, done:0};
+    const h = {t, side, u:.1 + rnd()*.8, walls:rnd() < .35 ? 1 : 0, dir:rnd() < .5 ? -1 : 1, from:serve ? null : b.hit, start:serve ? t - L.flight : b.t, done:0};
+    if (h.from) h.from.next = h;
     hits.push(h); b.t = t; b.side = side; b.hit = h; last[side] = prev = t;
   }
   return hits;
@@ -2254,7 +2255,7 @@ function vsReset(){
 function vsReady(){
   vsReset(); vs.state = "ready";
   vsPanel(`<p><b>${cfg.diff}</b> の2人対戦</p><p>iPhoneを縦向きで机に置き、<br>上下に分かれて座ってください。</p>
-    <p>光の球が自分のラインに重なる瞬間に、<br>球の位置をタップして打ち返します。</p>
+    <p>光の球が自分のラインに重なる瞬間に、<br>球の位置をタップして打ち返します。<br>PERFECTで返すと、壁で何度も反射する金色の球になります。</p>
     <p><small>画面の向きのロックをオンにすると安定します。</small></p>`,
     [["対戦開始", () => { vs.src.seek(0); vsReset(); vsResume(); }], ["曲選択へ", vsQuit, "sub"]]);
 }
@@ -2300,7 +2301,7 @@ function vsPos(h, t){
   const p = (t - h.start)/(h.t - h.start), {line, H} = vs.geo;
   const u0 = h.from ? h.from.u : .5, y0 = h.from ? line[h.from.side] : H/2;
   let target = h.u;
-  if (h.walls){ const k = h.walls*h.dir; target = k % 2 ? k - h.u + (h.dir > 0 ? 0 : 2) : k + h.u; }
+  if (h.walls){ const k = h.walls*h.dir; target = h.walls % 2 ? 1 + k - h.u : k + h.u; }
   return [vsX(vsFold(u0 + (target - u0)*p)), y0 + (line[h.side] - y0)*p];
 }
 function vsJudge(h, name, points, color){
@@ -2308,7 +2309,9 @@ function vsJudge(h, name, points, color){
   q.count[name]++; q.score += points; q.fx = {name, color, at:now};
   if (name === "MISS"){ h.done = -1; q.hp = Math.max(0, q.hp - VS_DMG); vs.rally = 0; }
   else { h.done = 1; vs.rally++; vs.best = Math.max(vs.best, vs.rally); }
-  vs.rings.push({x:vsX(h.u), y:vs.geo.line[h.side], color, at:now});
+  // PERFECTで返した球は壁で2〜3回反射する
+  if (name === "PERFECT" && h.next){ h.next.walls = 2 + (h.next.u < .5 ? 0 : 1); h.next.power = true; }
+  if (name !== "MISS") vs.rings.push({x:vsX(h.u), y:vs.geo.line[h.side], color, at:now});
 }
 vcv.addEventListener("pointerdown", e => {
   e.preventDefault();
@@ -2318,7 +2321,8 @@ vcv.addEventListener("pointerdown", e => {
   se("tap");
   if (Math.abs(y - vs.geo.line[side]) > 130) return;
   const t = vs.src.time() - Math.max(0, performance.now() - e.timeStamp)/1000 - cfg.adj/1000;
-  const h = vs.hits.find(h => !h.done && h.side === side && Math.abs(t - h.t) <= VSWIN[2][1] && Math.abs(x - vsX(h.u)) <= VS_TOL);
+  const h = vs.hits.find(h => !h.done && h.side === side && Math.abs(t - h.t) <= VSWIN[2][1] &&
+    (Math.abs(x - vsX(h.u)) <= VS_TOL || Math.abs(x - vsPos(h, t)[0]) <= VS_TOL));
   if (!h) return;
   const w = VSWIN.find(w => Math.abs(t - h.t) <= w[1]);
   vsJudge(h, w[0], w[2], w[3]);
@@ -2354,15 +2358,10 @@ function vsDraw(t, now){
   const ball = (x, y, rad, color, a) => { c.globalAlpha = a; c.fillStyle = color; c.beginPath(); c.arc(x,y,rad,0,7); c.fill(); };
   for (const h of vs.hits){
     if (h.done || t < h.start || t > h.t + VSWIN[2][1]) continue;
-    const color = col[h.side], left = h.t - t;
-    if (left < .8){   // 到着位置の目印(輪が縮んで重なる瞬間がタイミング)
-      c.globalAlpha = Math.min(1, (.8 - left)*3); c.strokeStyle = color; c.lineWidth = 2;
-      c.beginPath(); c.arc(vsX(h.u), line[h.side], 16, 0, 7); c.stroke();
-      c.beginPath(); c.arc(vsX(h.u), line[h.side], 16 + Math.max(0, left)*40, 0, 7); c.stroke();
-    }
+    const color = h.power ? "#ffd23f" : col[h.side];
     for (let k = 5; k >= 1; k--){ const tt = t - k*.025; if (tt > h.start){ const [x,y] = vsPos(h, tt); ball(x, y, 12 - k*1.6, color, .4 - k*.05); } }
     const [x,y] = vsPos(h, t);
-    ball(x,y,20,color,.25); ball(x,y,13,color,1); ball(x,y,8,"#fff",1);
+    ball(x,y,h.power ? 24 : 20,color,h.power ? .4 : .25); ball(x,y,13,color,1); ball(x,y,8,"#fff",1);
   }
   c.globalAlpha = 1;
   vs.rings = vs.rings.filter(o => now - o.at < 350);
