@@ -81,7 +81,7 @@ h2{font-size:16px;letter-spacing:.25em;margin:0 0 8px;text-shadow:0 0 10px #4cc9
 .tap{margin-top:36px;letter-spacing:.3em;animation:blink 1.4s ease-in-out infinite}
 @keyframes blink{50%{opacity:.25}}
 .ver{position:absolute;bottom:8px;right:10px;font-size:11px;color:#88a}
-.cards{display:flex;gap:16px;width:100%;max-width:620px}
+.cards{display:flex;gap:16px;width:100%;max-width:760px}
 .card{flex:1;min-height:130px;border-radius:16px;transform:skewX(-4deg);background:linear-gradient(160deg,rgba(63,208,255,.35),rgba(122,92,255,.55));border:1px solid rgba(180,220,255,.7)}
 .card+.card{background:linear-gradient(160deg,rgba(122,92,255,.5),rgba(213,79,208,.45))}
 .card b{display:block;font-size:24px;margin-bottom:8px}.card span{font-size:12px;font-weight:400}
@@ -127,6 +127,13 @@ select{font-size:16px;padding:6px;border-radius:8px;background:#161a2e;color:#ff
 #selDiffs{flex:1}
 #decide{width:110px;flex:none;letter-spacing:.2em;padding:6px}
 @media (orientation:portrait){.right{width:100%}}
+/* 2人対戦 */
+#vs{position:fixed;top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);left:0;right:0;z-index:3;overflow:hidden;background:#01020a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#vscv{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#vsPause{position:absolute;right:4px;top:50%;margin-top:-20px;width:40px;height:40px;padding:0;font-size:14px}
+#vsPanel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;background:rgba(3,5,24,.9)}
+#vsPanel p{margin:0}#vsPanel button{min-width:180px}
+.vsRes{display:flex;flex-direction:column;gap:4px}.vsRes.flip{transform:rotate(180deg)}
 /* ライブ照明のテーマ */
 body{background:#01020a}
 button{border-radius:3px;background:rgba(40,80,220,.4);box-shadow:inset 0 0 0 1px rgba(200,222,255,.75);border:0}
@@ -136,6 +143,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
 .logo span{display:block;margin-top:6px;font-size:13px;letter-spacing:1.2em;text-indent:1.2em}
 .tap{position:absolute;bottom:42px;font-weight:300;text-shadow:0 0 10px #6a9cff,0 0 4px #000;margin:0}
 .card{transform:none;border:0;border-radius:2px;background:rgba(5,12,60,.6);box-shadow:inset 0 0 0 1px rgba(200,222,255,.7),0 0 26px rgba(60,110,255,.45)}
+.card+.card+.card#cardVs{background:rgba(3,40,56,.62);box-shadow:inset 0 0 0 1px rgba(170,250,255,.7),0 0 26px rgba(40,200,230,.4)}
 .card+.card{background:rgba(40,6,60,.6);box-shadow:inset 0 0 0 1px rgba(240,200,255,.7),0 0 26px rgba(190,70,230,.45)}
 .card b{font-weight:300;letter-spacing:.2em}
 #list button{transform:none;border-radius:0;background:rgba(5,10,42,.72);box-shadow:inset 0 -1px 0 rgba(170,200,255,.35)}
@@ -185,7 +193,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
   </div>
   <div class="tap" id="tapText">TAP SCREEN</div>
   <small class="unofficial">非公式・個人用</small>
-  <div class="ver">第12版・NFBeat</div>
+  <div class="ver">第13版・NFBeat</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -193,6 +201,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
   <div class="cards">
     <button class="card" id="cardYt"><b>YouTube</b><span>公式動画を再生しながら遊ぶ</span></button>
     <button class="card" id="cardFile"><b>音源ファイル</b><span>曲を解析して譜面を自動作成・波形エディタ</span></button>
+    <button class="card" id="cardVs"><b>2人対戦</b><span>1台で向かい合って打ち合う(音源ファイル・縦画面)</span></button>
   </div>
 </div>
 
@@ -297,6 +306,12 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
     <button id="edTest" class="sub">ここから試す</button><button id="edSave">保存</button><button id="edClose" class="sub">閉じる</button>
   </div>
   <canvas id="edcv"></canvas>
+</div>
+
+<div id="vs" hidden>
+  <canvas id="vscv"></canvas>
+  <button id="vsPause" class="sub">Ⅱ</button>
+  <div id="vsPanel"></div>
 </div>
 
 <div id="stage" hidden>
@@ -2065,7 +2080,7 @@ function jacket(seed){
 }
 function renderSelect(){
   const yt = cfg.mode === "yt", songs = lib[cfg.mode], cur = current(), best = load(BKEY, {});
-  $("selTitle").textContent = yt ? "楽曲選択 (YouTube)" : "楽曲選択 (音源ファイル)";
+  $("selTitle").textContent = vsMode ? "2人対戦 曲を選択" : yt ? "楽曲選択 (YouTube)" : "楽曲選択 (音源ファイル)";
   $("list").innerHTML = "";
   for (const s of songs){
     const b = document.createElement("button"), name = document.createElement("span"), mark = document.createElement("i");
@@ -2103,7 +2118,7 @@ $("title").onclick = () => {
   if (!titleReady && cfg.bgm !== "off"){ titleReady = true; $("tapText").textContent = "TAP TO START"; startBgm(); return; }
   se("decide"); $("title").hidden = true; $("modes").hidden = false;
 };
-for (const [id, mode] of [["cardYt","yt"],["cardFile","file"]]) $(id).onclick = () => { setMode(mode); unlockAudio(); se("decide"); openSelect(mode); };
+for (const [id, mode] of [["cardYt","yt"],["cardFile","file"],["cardVs","file"]]) $(id).onclick = () => { vsMode = id === "cardVs"; setMode(mode); unlockAudio(); se("decide"); openSelect(mode); };
 $("back").onclick = () => { se("ui"); fileLoad++; stopPreview(); destroyYtPreview(); $("select").hidden = true; $("modes").hidden = false; startBgm(); };
 // 選んだ音をその場で試し聴き
 for (const id of ["seType","se"]) $(id).onchange = () => { cfg.se = $("se").value; cfg.seType = $("seType").value; unlockAudio(); se("tap"); };
@@ -2111,7 +2126,7 @@ $("openSet").onclick = () => { se("ui"); stopPreview(); destroyYtPreview(); show
 $("closeSet").onclick = () => { readCfg(); if (current()) save(); else try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} $("setup").hidden = true; $("selBpm").value = cfg.bpm || ""; renderSelect(); if (current()) startPreview(current()); };
 $("selBpm").onchange = () => { const v = Number($("selBpm").value); if (v >= 40 && v <= 300){ cfg.bpm = v; $("bpm").value = v; save(); } };
 $("random").onclick = () => { const l = lib[cfg.mode]; if (l.length){ se("ui"); pickSong(l[Math.floor(Math.random()*l.length)]); } };
-$("decide").onclick = () => { $("selMsg").textContent = ""; se("decide"); $("go").onclick(); };
+$("decide").onclick = () => { $("selMsg").textContent = ""; se("decide"); vsMode ? vsOpen() : $("go").onclick(); };
 $("addSong").onclick = () => { if (cfg.mode === "file") $("audio").click(); else $("addYt").hidden = !$("addYt").hidden; };
 $("addOk").onclick = () => {
   const id = videoId($("addUrl").value.trim());
@@ -2168,6 +2183,217 @@ function menuLoop(now){
 }
 requestAnimationFrame(menuLoop);
 showCfg();
+
+/* ===== 2人対戦(1台で向かい合う打ち合い) ===== */
+var vsMode = false;
+const VSWIN = [["PERFECT",.06,3,"#ffe66d"],["GREAT",.11,2,"#7dffb0"],["GOOD",.17,1,"#6dc8ff"]];
+// 難易度ごと: 同時に飛ぶ球の数 / 片道の最短秒数 / 同じ人が続けて打つ最短間隔
+const VSLV = {EASY:{balls:1,flight:1.5,gap:1}, NORMAL:{balls:2,flight:1.3,gap:.6}, HARD:{balls:3,flight:1.1,gap:.45}, EXPERT:{balls:3,flight:.9,gap:.32}};
+const VS_DMG = 5, VS_TOL = 55;
+const vcv = $("vscv"), vg = vcv.getContext("2d");
+let vs = null, vsTicket = 0;
+
+// 譜面の時刻を球の軌道に割り当てる。球は2人の間を交互に行き来する
+function vsPlan(times, diff, seed){
+  const L = VSLV[diff] || VSLV.NORMAL, rnd = random(seed), balls = [], hits = [], last = [-9,-9];
+  let prev = -9;
+  for (const t of times){
+    if (t < 2 || t - prev < .12) continue;
+    const ok = b => t - b.t >= L.flight && t - last[1 - b.side] >= L.gap;
+    let b = balls.filter(ok).sort((a,c) => a.t - c.t)[0], side, serve = false;
+    if (b){ side = 1 - b.side; serve = t - b.t > 3; }
+    else {
+      if (balls.length >= L.balls) continue;
+      side = last[0] <= last[1] ? 0 : 1;
+      if (t - last[side] < L.gap) continue;
+      balls.push(b = {t:-9, side, u:.5, hit:null}); serve = true;
+    }
+    const h = {t, side, u:.1 + rnd()*.8, walls:Math.floor(rnd()*3), dir:rnd() < .5 ? -1 : 1, from:serve ? null : b.hit, start:serve ? t - L.flight : b.t, done:0};
+    hits.push(h); b.t = t; b.side = side; b.hit = h; last[side] = prev = t;
+  }
+  return hits;
+}
+function vsPanel(html, buttons){
+  const p = $("vsPanel"); p.innerHTML = html; p.hidden = false; $("vsPause").hidden = true;
+  for (const [label, fn, cls] of buttons){
+    const b = document.createElement("button"); b.textContent = label; if (cls) b.className = cls; b.onclick = fn; p.appendChild(b);
+  }
+}
+async function vsOpen(){
+  readCfg();
+  const file = curFile;
+  if (!file){ $("selMsg").textContent = "音源ファイルを選んでください。"; return; }
+  unlockAudio(); save(); stopPreview();
+  const ticket = ++vsTicket;
+  $("select").hidden = true; $("menubg").hidden = true; $("vs").hidden = false;
+  vs = {state:"loading"}; vsResize();
+  vsPanel("<p>曲を解析中…(数秒かかります)</p>", [["曲選択へ", vsQuit, "sub"]]);
+  try {
+    const src = await createFileSource(file);
+    if (ticket !== vsTicket) return src.destroy();
+    await new Promise(ok => setTimeout(ok, 60));
+    const an = analyze(src.buffer, cfg.bpm);
+    if (ticket !== vsTicket) return src.destroy();
+    cfg.bpm = an.bpm; cfg.offset = an.offset; saveLevels(an);
+    const chart = chartFromAudio(an, cfg.diff, cfg.sabi);
+    const times = chart.notes.map(n => n.t + cfg.shift/1000).sort((a,b) => a - b);
+    vs = {src, times, title:current() ? current().title : "", seed:hash(file.name) % 100000 + 7, state:"ready", raf:0};
+    vsResize();
+    src.onstate = () => { if (vs && vs.state === "playing" && src.time() >= src.duration() - .2) vsFinish(); };
+    vsReady();
+    vs.raf = requestAnimationFrame(vsLoop);
+  } catch(e){
+    if (ticket === vsTicket){ vsQuit(); $("selMsg").textContent = e.message; }
+  }
+}
+function vsReset(){
+  vs.hits = vsPlan(vs.times, cfg.diff, vs.seed);
+  vs.p = [0,1].map(() => ({hp:100, score:0, count:{PERFECT:0,GREAT:0,GOOD:0,MISS:0}, fx:null}));
+  vs.rally = 0; vs.best = 0; vs.rings = []; vs.count = 0;
+}
+function vsReady(){
+  vsReset(); vs.state = "ready";
+  vsPanel(`<p><b>${cfg.diff}</b> の2人対戦</p><p>iPhoneを縦向きで机に置き、<br>上下に分かれて座ってください。</p>
+    <p>光の球が自分のラインに重なる瞬間に、<br>球の位置をタップして打ち返します。</p>
+    <p><small>画面の向きのロックをオンにすると安定します。</small></p>`,
+    [["対戦開始", () => { vs.src.seek(0); vsReset(); vsResume(); }], ["曲選択へ", vsQuit, "sub"]]);
+}
+function vsResume(){
+  actx.resume(); $("vsPanel").hidden = true; $("vsPause").hidden = false;
+  vs.state = "count"; vs.count = performance.now() + 2400;
+}
+function vsPauseGame(){
+  if (!vs || (vs.state !== "playing" && vs.state !== "count")) return;
+  vs.state = "paused"; vs.src.pause();
+  vsPanel("<p>一時停止</p>", [["再開", vsResume], ["最初から", vsReady, "sub"], ["曲選択へ", vsQuit, "sub"]]);
+}
+function vsQuit(){
+  vsTicket++;
+  if (vs){ cancelAnimationFrame(vs.raf); if (vs.src){ vs.src.onstate = null; vs.src.destroy(); } vs = null; }
+  $("vs").hidden = true; $("select").hidden = false; $("menubg").hidden = false;
+  showCfg(); renderSelect();
+  if (current()) startPreview(current());
+}
+function vsFinish(){
+  vs.state = "result"; vs.src.pause();
+  const [a, b] = vs.p;
+  const win = a.hp !== b.hp ? (a.hp > b.hp ? 0 : 1) : a.score !== b.score ? (a.score > b.score ? 0 : 1) : -1;
+  const side = i => { const q = vs.p[i], c = q.count;
+    return `<div class="vsRes${i ? " flip" : ""}"><div class="banner${win >= 0 && win !== i ? " fail" : ""}">${win < 0 ? "DRAW" : win === i ? "WIN" : "LOSE"}</div>
+      <p>PLAYER ${i+1} / HP ${q.hp} / ${q.score}点</p><p>PERFECT ${c.PERFECT} / GREAT ${c.GREAT}<br>GOOD ${c.GOOD} / MISS ${c.MISS}</p></div>`; };
+  vsPanel(side(1), []);
+  const p = $("vsPanel"), add = (label, fn, cls) => { const e = document.createElement("button"); e.textContent = label; if (cls) e.className = cls; e.onclick = fn; p.appendChild(e); };
+  add("もう一度", vsReady); add("曲選択へ", vsQuit, "sub");
+  p.insertAdjacentHTML("beforeend", side(0) + `<p><small>最長ラリー ${vs.best}</small></p>`);
+}
+function vsResize(){
+  const W = $("vs").clientWidth, H = $("vs").clientHeight, r = Math.min(2, devicePixelRatio || 1);
+  if (!W || !H || !vs) return;
+  vcv.width = W*r; vcv.height = H*r;
+  const m = Math.max(96, H*.17);
+  vs.geo = {W, H, r, line:[H - m, m]};   // 0=下の人, 1=上の人
+}
+const vsX = u => 24 + u*(vs.geo.W - 48);
+// 壁で反射する軌道: 折り返した先の座標へ直線で進み、画面内へ畳み込む
+const vsFold = v => { const m = ((v % 2) + 2) % 2; return m > 1 ? 2 - m : m; };
+function vsPos(h, t){
+  const p = (t - h.start)/(h.t - h.start), {line, H} = vs.geo;
+  const u0 = h.from ? h.from.u : .5, y0 = h.from ? line[h.from.side] : H/2;
+  let target = h.u;
+  if (h.walls){ const k = h.walls*h.dir; target = k % 2 ? k - h.u + (h.dir > 0 ? 0 : 2) : k + h.u; }
+  return [vsX(vsFold(u0 + (target - u0)*p)), y0 + (line[h.side] - y0)*p];
+}
+function vsJudge(h, name, points, color){
+  const q = vs.p[h.side], now = performance.now();
+  q.count[name]++; q.score += points; q.fx = {name, color, at:now};
+  if (name === "MISS"){ h.done = -1; q.hp = Math.max(0, q.hp - VS_DMG); vs.rally = 0; }
+  else { h.done = 1; vs.rally++; vs.best = Math.max(vs.best, vs.rally); }
+  vs.rings.push({x:vsX(h.u), y:vs.geo.line[h.side], color, at:now});
+}
+vcv.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (!vs || vs.state !== "playing") return;
+  const box = vcv.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top;
+  const side = y > vs.geo.H/2 ? 0 : 1;
+  se("tap");
+  if (Math.abs(y - vs.geo.line[side]) > 130) return;
+  const t = vs.src.time() - Math.max(0, performance.now() - e.timeStamp)/1000 - cfg.adj/1000;
+  const h = vs.hits.find(h => !h.done && h.side === side && Math.abs(t - h.t) <= VSWIN[2][1] && Math.abs(x - vsX(h.u)) <= VS_TOL);
+  if (!h) return;
+  const w = VSWIN.find(w => Math.abs(t - h.t) <= w[1]);
+  vsJudge(h, w[0], w[2], w[3]);
+  if (w[0] === "PERFECT") se("perfect");
+});
+function vsLoop(){
+  if (!vs) return;
+  vs.raf = requestAnimationFrame(vsLoop);
+  const now = performance.now();
+  if (vs.state === "count" && now >= vs.count){ vs.state = "playing"; vs.src.play(); }
+  const t = vs.src.time();
+  if (vs.state === "playing"){
+    for (const h of vs.hits) if (!h.done && t - cfg.adj/1000 - h.t > VSWIN[2][1]) vsJudge(h, "MISS", 0, "#ff7b8a");
+    const lastT = vs.hits.length ? vs.hits[vs.hits.length-1].t : 0;
+    if (vs.p.some(q => q.hp <= 0) || (vs.hits.length && t > lastT + 2.5 && vs.hits.every(h => h.done))) vsFinish();
+  }
+  vsDraw(t, now);
+}
+function vsDraw(t, now){
+  const box = $("vs");
+  if (box.clientWidth !== vs.geo.W || box.clientHeight !== vs.geo.H) vsResize();
+  const {W, H, r, line} = vs.geo, c = vg, col = ["#7ab8ff", "#ff8fcf"];
+  c.setTransform(r,0,0,r,0,0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
+  c.fillStyle = "#03051a"; c.fillRect(0,0,W,H);
+  const beat = (t - cfg.offset)*cfg.bpm/60;
+  if (!cfg.calm) beatNet(c, W/2, H*.3, H*.7, W*.42, beat, .35);
+  c.strokeStyle = "rgba(255,255,255,.14)"; c.lineWidth = 1; c.setLineDash([4,6]);
+  c.beginPath(); c.moveTo(0,H/2); c.lineTo(W,H/2); c.stroke(); c.setLineDash([]);
+  for (const i of [0,1]){
+    for (const [w, a] of [[14,.18],[3,1]]){ c.globalAlpha = a; c.strokeStyle = col[i]; c.lineWidth = w; c.beginPath(); c.moveTo(0,line[i]); c.lineTo(W,line[i]); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  const ball = (x, y, rad, color, a) => { c.globalAlpha = a; c.fillStyle = color; c.beginPath(); c.arc(x,y,rad,0,7); c.fill(); };
+  for (const h of vs.hits){
+    if (h.done || t < h.start || t > h.t + VSWIN[2][1]) continue;
+    const color = col[h.side], left = h.t - t;
+    if (left < .8){   // 到着位置の目印(輪が縮んで重なる瞬間がタイミング)
+      c.globalAlpha = Math.min(1, (.8 - left)*3); c.strokeStyle = color; c.lineWidth = 2;
+      c.beginPath(); c.arc(vsX(h.u), line[h.side], 16, 0, 7); c.stroke();
+      c.beginPath(); c.arc(vsX(h.u), line[h.side], 16 + Math.max(0, left)*40, 0, 7); c.stroke();
+    }
+    for (let k = 5; k >= 1; k--){ const tt = t - k*.025; if (tt > h.start){ const [x,y] = vsPos(h, tt); ball(x, y, 12 - k*1.6, color, .4 - k*.05); } }
+    const [x,y] = vsPos(h, t);
+    ball(x,y,20,color,.25); ball(x,y,13,color,1); ball(x,y,8,"#fff",1);
+  }
+  c.globalAlpha = 1;
+  vs.rings = vs.rings.filter(o => now - o.at < 350);
+  for (const o of vs.rings){ const p = (now - o.at)/350; c.globalAlpha = 1 - p; c.strokeStyle = o.color; c.lineWidth = 4; c.beginPath(); c.arc(o.x, o.y, 18 + p*44, 0, 7); c.stroke(); }
+  c.globalAlpha = 1;
+  // 各プレイヤーの表示(上の人の分は180度回す)
+  c.textAlign = "center"; c.textBaseline = "middle";
+  for (const i of [0,1]){
+    const q = vs.p[i], m = H - line[0];
+    c.save(); if (i){ c.translate(W,H); c.rotate(Math.PI); }
+    const y0 = H - m;
+    if (q.fx && now - q.fx.at < 600){ c.fillStyle = q.fx.color; c.font = "800 22px -apple-system,sans-serif"; c.fillText(q.fx.name, W/2, y0 + 30); }
+    const bw = Math.min(260, W - 80), bx = (W - bw)/2;
+    c.fillStyle = "rgba(255,255,255,.16)"; c.fillRect(bx, y0 + 52, bw, 10);
+    c.fillStyle = q.hp <= 30 ? "#ff3b6b" : col[i]; c.fillRect(bx, y0 + 52, bw*q.hp/100, 10);
+    c.fillStyle = col[i]; c.font = "13px -apple-system,sans-serif"; c.fillText(`PLAYER ${i+1}  HP ${q.hp}`, W/2, y0 + 78);
+    c.restore();
+  }
+  c.fillStyle = "#fff"; c.font = "200 14px -apple-system,sans-serif"; c.fillText(vs.title.slice(0,24), W/2, H/2 - 14);
+  c.fillStyle = "#aab4e0"; c.font = "12px -apple-system,sans-serif"; c.fillText("RALLY " + vs.rally, W/2, H/2 + 14);
+  c.fillStyle = "rgba(255,255,255,.4)"; c.fillRect(0, H/2 - 1, W*Math.min(1, Math.max(0, t/vs.src.duration())), 2);
+  if (vs.state === "count"){
+    c.fillStyle = "#fff"; c.font = "800 64px -apple-system,sans-serif";
+    c.fillText(String(Math.max(1, Math.ceil((vs.count - now)/800))), W/2, H*.38);
+  }
+}
+$("vsPause").onclick = vsPauseGame;
+$("vs").addEventListener("touchmove", e => { if (!$("vsPanel").contains(e.target)) e.preventDefault(); }, {passive:false});
+document.addEventListener("gesturestart", e => e.preventDefault());
+document.addEventListener("visibilitychange", () => { if (document.hidden) vsPauseGame(); });
+addEventListener("resize", () => { vsResize(); if (innerWidth > innerHeight) vsPauseGame(); });
 </script>
 </body>
 </html>
