@@ -201,7 +201,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
   </div>
   <div class="tap" id="tapText">TAP SCREEN</div>
   <small class="unofficial">非公式・個人用</small>
-  <div class="ver">第15版・NFBeat</div>
+  <div class="ver">第16版・NFBeat</div>
 </div>
 
 <div id="modes" class="screen" hidden>
@@ -249,7 +249,7 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
 </div>
 
 <div id="setup" hidden>
-  <div class="bar"><h1>設定</h1><button id="closeSet">閉じる</button></div>
+  <div class="bar"><h1 id="setTitle">設定</h1><button id="closeSet">閉じる</button></div>
   <div class="seg" hidden>
     <button id="mYt">YouTube</button>
     <button id="mFile" class="sub">音源ファイル</button>
@@ -262,43 +262,80 @@ h2{font-weight:300;letter-spacing:.45em;text-shadow:0 0 12px #6a9cff}
   </div>
   <div id="fileSet" hidden>
     <input type="file" id="audio" hidden multiple accept="audio/*,video/*,.mp3,.m4a,.wav,.aac,.mp4,.mov">
-    <label><input type="checkbox" id="auto"> 曲を解析して譜面を作る(おすすめ)</label>
+    <div data-m="file">
+  <label><input type="checkbox" id="auto"> 曲を解析して譜面を作る(おすすめ)</label>
     <small>BPMは空欄なら自動推定。「1拍目の位置」は使いません。</small>
-    <label for="density">ノーツの量(解析譜面)</label>
+  </div>
+  <div data-m="file vs dr">
+  <label for="density">ノーツの量(解析譜面)</label>
     <select id="density"><option value="1.35">少なめ</option><option value="1">標準</option><option value="0.7">多め</option></select>
+  </div>
   </div>
 
   <div class="seg" id="diffs" hidden><button>EASY</button><button>NORMAL</button><button>HARD</button><button>EXPERT</button></div>
+  <div data-m="yt file">
   <div class="row">
     <div><label for="bpm">BPM</label><input type="number" id="bpm" step="0.01" min="40" max="300"></div>
     <div><label for="offset">1拍目の位置(秒)</label><input type="number" id="offset" step="0.01" min="0"></div>
   </div>
+  </div>
   <label for="sabi">サビの時間(任意・例 1:05-1:35, 2:40-3:10)</label>
   <input type="text" id="sabi" autocomplete="off">
   <small>指定した区間は同時押しと演出が増えます。解析時は空欄でも自動で判定します。</small>
+  <div data-m="yt file dr">
   <label for="speed">ノーツの速さ: <span id="speedV"></span></label>
   <input type="range" id="speed" min="1" max="8" step="1">
+  </div>
   <label for="adj">判定補正(ms): <span id="adjV"></span></label>
   <input type="range" id="adj" min="-300" max="300" step="5">
   <small>いつも遅れて判定されるなら+、早いなら−。結果画面に目安が出ます。</small>
   <label for="shift">ノーツが出るタイミング(ms): <span id="shiftV"></span></label>
   <input type="range" id="shift" min="-200" max="200" step="10">
   <small>曲よりノーツが早いと感じたら+、遅いと感じたら−。</small>
+  <div data-m="yt file vs">
   <label for="seType">タッチ音の種類(選ぶと試し聴き)</label>
   <select id="seType"><option value="click">クリック</option><option value="clap">手拍子</option><option value="drum">太鼓</option><option value="tamb">タンバリン</option><option value="chip">8ビット</option></select>
+  </div>
   <label for="se">タッチ音の大きさ</label>
   <select id="se"><option value="0">なし</option><option value="0.25">小さい</option><option value="0.5">ふつう</option><option value="1">大きい</option></select>
+  <div data-m="yt file dr">
   <label><input type="checkbox" id="nofail"> 練習モード(ミスが続いても終了しない)</label>
+  </div>
   <label><input type="checkbox" id="calm"> 光の演出を控えめにする</label>
+  <div data-m="vs">
+  <label for="vsSpeed">球の速さ</label>
+  <select id="vsSpeed"><option value="1.3">ゆっくり</option><option value="1">標準</option><option value="0.8">速い</option></select>
+  <label for="vsBounce">PERFECTで返した球の反射</label>
+  <select id="vsBounce"><option value="0">なし</option><option value="1">1回</option><option value="2">2〜3回</option></select>
+  <label for="vsTol">タップの判定の広さ</label>
+  <select id="vsTol"><option value="75">広い</option><option value="55">標準</option><option value="40">狭い</option></select>
+  <label for="vsDmg">MISSで減るHP</label>
+  <select id="vsDmg"><option value="3">3(長く遊ぶ)</option><option value="5">5(標準)</option><option value="10">10(短期決戦)</option></select>
+  </div>
+  <div data-m="dr">
+  <label for="drFx">演出の派手さ</label>
+  <select id="drFx"><option value="2">派手</option><option value="1">標準</option><option value="0">控えめ</option></select>
+  <label><input type="checkbox" id="drBig"> 大きいノーツを出す</label>
+  <label><input type="checkbox" id="drRoll"> 連打ノーツを出す</label>
+  </div>
+  <h2>全モード共通</h2>
+  <div data-m="yt file vs dr">
   <label for="bgm">スタート画面の曲</label>
   <select id="bgm"><option value="orig">オリジナル曲</option><option value="file">自分の音源(最初の30秒)</option><option value="off">なし</option></select>
   <button id="bgmPick" class="sub">自分の音源を選ぶ</button>
   <input type="file" id="bgmFile" hidden accept="audio/*,.mp3,.m4a,.wav,.aac">
   <small id="bgmName">購入した曲など、使ってよい音源を選んでください。この端末内にだけ保存されます。</small>
+  </div>
+  <div data-m="yt file">
   <label><input type="checkbox" id="gameNet"> 曲のプレイ中も模様を出す</label>
+  </div>
+  <div data-m="file">
   <label><input type="checkbox" id="bgv"> 動画の音源は、プレイ中に動画を流す</label>
+  </div>
+  <div data-m="yt file">
   <label for="raise">判定ラインの高さ(高いほど、下の端を誤ってスワイプしにくい)</label>
   <select id="raise"><option value="0">低め(以前の位置)</option><option value="1">高め</option><option value="2">もっと高め</option></select>
+  </div>
   <p hidden><button id="go">プレイ画面へ</button></p>
   <p id="msg" role="alert" style="color:#f99"></p>
   <label>保存した譜面のバックアップ</label>
@@ -346,7 +383,7 @@ const LANES = 6;
 const WIN = [["PERFECT",.05,1,"#ffe66d"],["GREAT",.09,.7,"#7dffb0"],["GOOD",.14,.4,"#6dc8ff"]];
 
 /* ===== 設定 ===== */
-const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",seType:"click",gameNet:false,bgv:true,raise:"1",bgm:"orig",calm:matchMedia("(prefers-reduced-motion: reduce)").matches};
+const DEF = {mode:"yt",url:"https://youtu.be/LIlZCmETvsY",bpm:158,offset:0,speed:4,adj:0,diff:"NORMAL",auto:true,shift:0,nofail:false,density:"1",se:"0.5",seType:"click",gameNet:false,bgv:true,raise:"1",bgm:"orig",calm:matchMedia("(prefers-reduced-motion: reduce)").matches,vsSpeed:"1",vsDmg:"5",vsBounce:"2",vsTol:"55",drFx:"2",drRoll:true,drBig:true};
 let cfg = {...DEF};
 try { Object.assign(cfg, JSON.parse(localStorage.getItem("myOtoge1") || "{}")); } catch(e){}
 // BPMと1拍目の位置は曲ごと(YouTubeは動画、ファイルはファイル名)に保存
@@ -362,7 +399,23 @@ function loadSong(){
   $("bpm").value = cfg.bpm || ""; $("offset").value = cfg.offset;
 }
 function save(){ const k = songKey(); if (k) cfg.songs[k] = {bpm:cfg.bpm, offset:cfg.offset, sabi:cfg.sabi}; try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} }
+// モードごとに別々に保存する設定
+const MODE_KEYS = ["speed","adj","shift","se","seType","nofail","density","calm","gameNet","bgv","raise","diff","auto"];
+const MODE_NAMES = {yt:"YouTube", file:"音源ファイル", vs:"2人対戦", dr:"太鼓モード"};
+const pickMode = () => Object.fromEntries(MODE_KEYS.map(k => [k, cfg[k]]));
+function useMode(key){
+  cfg.mset = cfg.mset || {};
+  cfg.mset[cfg.play || cfg.mode] = pickMode();
+  Object.assign(cfg, cfg.mset[key] || {});
+  cfg.play = key;
+}
+function showModeRows(){
+  for (const el of $("setup").querySelectorAll("[data-m]")) el.hidden = !el.dataset.m.split(" ").includes(cfg.play || cfg.mode);
+  $("setTitle").textContent = "設定 / " + MODE_NAMES[cfg.play || cfg.mode];
+}
 function showCfg(){
+  for (const k of ["vsSpeed","vsDmg","vsBounce","vsTol","drFx"]) $(k).value = cfg[k];
+  $("drRoll").checked = cfg.drRoll; $("drBig").checked = cfg.drBig;
   for (const k of ["url","bpm","offset","speed","adj"]) $(k).value = cfg[k];
   if (!cfg.bpm) $("bpm").value = "";
   $("speedV").textContent = cfg.speed; $("adjV").textContent = cfg.adj;
@@ -389,6 +442,8 @@ $("speed").oninput = e => $("speedV").textContent = e.target.value;
 $("shift").oninput = e => $("shiftV").textContent = e.target.value;
 $("adj").oninput = e => $("adjV").textContent = e.target.value;
 function readCfg(){
+  for (const k of ["vsSpeed","vsDmg","vsBounce","vsTol","drFx"]) cfg[k] = $(k).value;
+  cfg.drRoll = $("drRoll").checked; cfg.drBig = $("drBig").checked;
   cfg.url = $("url").value.trim();
   cfg.bpm = Number($("bpm").value); cfg.offset = Number($("offset").value) || 0;
   cfg.speed = Number($("speed").value); cfg.adj = Number($("adj").value); cfg.calm = $("calm").checked; cfg.gameNet = $("gameNet").checked; cfg.bgv = $("bgv").checked; cfg.raise = $("raise").value; cfg.bgm = $("bgm").value; cfg.shift = Number($("shift").value); cfg.nofail = $("nofail").checked; cfg.density = $("density").value; cfg.se = $("se").value; cfg.seType = $("seType").value; cfg.auto = $("auto").checked; cfg.sabi = $("sabi").value.trim();
@@ -2133,11 +2188,11 @@ $("title").onclick = () => {
   if (!titleReady && cfg.bgm !== "off"){ titleReady = true; $("tapText").textContent = "TAP TO START"; startBgm(); return; }
   se("decide"); $("title").hidden = true; $("modes").hidden = false;
 };
-for (const [id, mode] of [["cardYt","yt"],["cardFile","file"],["cardVs","file"],["cardDr","file"]]) $(id).onclick = () => { vsMode = id === "cardVs"; drMode = id === "cardDr"; setMode(mode); unlockAudio(); se("decide"); openSelect(mode); };
+for (const [id, mode] of [["cardYt","yt"],["cardFile","file"],["cardVs","file"],["cardDr","file"]]) $(id).onclick = () => { vsMode = id === "cardVs"; drMode = id === "cardDr"; useMode(drMode ? "dr" : vsMode ? "vs" : mode); cfg.mode = mode; showCfg(); unlockAudio(); se("decide"); openSelect(mode); };
 $("back").onclick = () => { se("ui"); fileLoad++; stopPreview(); destroyYtPreview(); $("select").hidden = true; $("modes").hidden = false; startBgm(); };
 // 選んだ音をその場で試し聴き
 for (const id of ["seType","se"]) $(id).onchange = () => { cfg.se = $("se").value; cfg.seType = $("seType").value; unlockAudio(); se("tap"); };
-$("openSet").onclick = () => { se("ui"); stopPreview(); destroyYtPreview(); showCfg(); $("msg").textContent = ""; $("setup").hidden = false; };
+$("openSet").onclick = () => { se("ui"); stopPreview(); destroyYtPreview(); showCfg(); showModeRows(); $("msg").textContent = ""; $("setup").hidden = false; };
 $("closeSet").onclick = () => { readCfg(); if (current()) save(); else try { localStorage.setItem("myOtoge1", JSON.stringify(cfg)); } catch(e){} $("setup").hidden = true; $("selBpm").value = cfg.bpm || ""; renderSelect(); if (current()) startPreview(current()); };
 $("selBpm").onchange = () => { const v = Number($("selBpm").value); if (v >= 40 && v <= 300){ cfg.bpm = v; $("bpm").value = v; save(); } };
 $("random").onclick = () => { const l = lib[cfg.mode]; if (l.length){ se("ui"); pickSong(l[Math.floor(Math.random()*l.length)]); } };
@@ -2204,17 +2259,16 @@ var vsMode = false;
 const VSWIN = [["PERFECT",.06,3,"#ffe66d"],["GREAT",.11,2,"#7dffb0"],["GOOD",.17,1,"#6dc8ff"]];
 // 難易度ごと: 同時に飛ぶ球の数 / 片道の最短秒数 / 同じ人が続けて打つ最短間隔
 const VSLV = {EASY:{balls:1,flight:1.5,gap:1}, NORMAL:{balls:2,flight:1.3,gap:.6}, HARD:{balls:3,flight:1.1,gap:.45}, EXPERT:{balls:3,flight:.9,gap:.32}};
-const VS_DMG = 5, VS_TOL = 55;
 const vcv = $("vscv"), vg = vcv.getContext("2d");
 let vs = null, vsTicket = 0;
 
 // 譜面の時刻を球の軌道に割り当てる。球は2人の間を交互に行き来する
 function vsPlan(times, diff, seed){
-  const L = VSLV[diff] || VSLV.NORMAL, rnd = random(seed), balls = [], hits = [], last = [-9,-9];
+  const L = VSLV[diff] || VSLV.NORMAL, flight = L.flight*Number(cfg.vsSpeed), rnd = random(seed), balls = [], hits = [], last = [-9,-9];
   let prev = -9;
   for (const t of times){
     if (t < 2 || t - prev < .12) continue;
-    const ok = b => t - b.t >= L.flight && t - last[1 - b.side] >= L.gap;
+    const ok = b => t - b.t >= flight && t - last[1 - b.side] >= L.gap;
     let b = balls.filter(ok).sort((a,c) => a.t - c.t)[0], side, serve = false;
     if (b){ side = 1 - b.side; serve = t - b.t > 3; }
     else {
@@ -2223,7 +2277,7 @@ function vsPlan(times, diff, seed){
       if (t - last[side] < L.gap) continue;
       balls.push(b = {t:-9, side, u:.5, hit:null}); serve = true;
     }
-    const h = {t, side, u:.1 + rnd()*.8, walls:rnd() < .35 ? 1 : 0, dir:rnd() < .5 ? -1 : 1, from:serve ? null : b.hit, start:serve ? t - L.flight : b.t, done:0};
+    const h = {t, side, u:.1 + rnd()*.8, walls:rnd() < .35 ? 1 : 0, dir:rnd() < .5 ? -1 : 1, from:serve ? null : b.hit, start:serve ? t - flight : b.t, done:0};
     if (h.from) h.from.next = h;
     hits.push(h); b.t = t; b.side = side; b.hit = h; last[side] = prev = t;
   }
@@ -2270,7 +2324,7 @@ function vsReset(){
 function vsReady(){
   vsReset(); vs.state = "ready";
   vsPanel(`<p><b>${cfg.diff}</b> の2人対戦</p><p>iPhoneを縦向きで机に置き、<br>上下に分かれて座ってください。</p>
-    <p>光の球が自分のラインに重なる瞬間に、<br>球の位置をタップして打ち返します。<br>PERFECTで返すと、壁で何度も反射する金色の球になります。</p>
+    <p>光の球が自分のラインに重なる瞬間に、<br>球の位置をタップして打ち返します。${cfg.vsBounce === "0" ? "" : "<br>PERFECTで返すと、壁で反射する金色の球になります。"}</p>
     <p><small>画面の向きのロックをオンにすると安定します。</small></p>`,
     [["対戦開始", () => { vs.src.seek(0); vsReset(); vsResume(); }], ["曲選択へ", vsQuit, "sub"]]);
 }
@@ -2322,10 +2376,10 @@ function vsPos(h, t){
 function vsJudge(h, name, points, color){
   const q = vs.p[h.side], now = performance.now();
   q.count[name]++; q.score += points; q.fx = {name, color, at:now};
-  if (name === "MISS"){ h.done = -1; q.hp = Math.max(0, q.hp - VS_DMG); vs.rally = 0; }
+  if (name === "MISS"){ h.done = -1; q.hp = Math.max(0, q.hp - Number(cfg.vsDmg)); vs.rally = 0; }
   else { h.done = 1; vs.rally++; vs.best = Math.max(vs.best, vs.rally); }
   // PERFECTで返した球は壁で2〜3回反射する
-  if (name === "PERFECT" && h.next){ h.next.walls = 2 + (h.next.u < .5 ? 0 : 1); h.next.power = true; }
+  if (name === "PERFECT" && h.next && cfg.vsBounce !== "0"){ h.next.walls = cfg.vsBounce === "1" ? 1 : 2 + (h.next.u < .5 ? 0 : 1); h.next.power = true; }
   if (name !== "MISS") vs.rings.push({x:vsX(h.u), y:vs.geo.line[h.side], color, at:now});
 }
 vcv.addEventListener("pointerdown", e => {
@@ -2337,7 +2391,7 @@ vcv.addEventListener("pointerdown", e => {
   if (Math.abs(y - vs.geo.line[side]) > 130) return;
   const t = vs.src.time() - Math.max(0, performance.now() - e.timeStamp)/1000 - cfg.adj/1000;
   const h = vs.hits.find(h => !h.done && h.side === side && Math.abs(t - h.t) <= VSWIN[2][1] &&
-    (Math.abs(x - vsX(h.u)) <= VS_TOL || Math.abs(x - vsPos(h, t)[0]) <= VS_TOL));
+    (Math.abs(x - vsX(h.u)) <= Number(cfg.vsTol) || Math.abs(x - vsPos(h, t)[0]) <= Number(cfg.vsTol)));
   if (!h) return;
   const w = VSWIN.find(w => Math.abs(t - h.t) <= w[1]);
   vsJudge(h, w[0], w[2], w[3]);
@@ -2439,12 +2493,12 @@ function drChart(buf, times, diff, bpm, offset, climax){
   let block = "";
   notes.forEach((n, i) => {
     const hot = inRanges(n.t, climax), key = (hot ? "h" : "n") + Math.floor((n.t - offset)/(beat*(hot ? 4 : 16)));
-    if (key === block || (i && n.t - picked[i-1] < .22) || (i < picked.length-1 && picked[i+1] - n.t < .22)) return;
+    if (!cfg.drBig || key === block || (i && n.t - picked[i-1] < .22) || (i < picked.length-1 && picked[i+1] - n.t < .22)) return;
     block = key; n.big = true;
   });
   // 連打: 16小節ごとの最後の2拍(無音に近い所は除く)
   const len = Math.max(.8, beat*2);
-  for (let k = 1; ; k++){
+  for (let k = 1; cfg.drRoll; k++){
     const end = offset + k*64*beat - .25*beat, start = end - len;
     if (end > buf.duration - 1) break;
     if (start < 4 || drSound(buf, start).loud < loudMid*.25) continue;
@@ -2488,7 +2542,7 @@ async function drOpen(){
 function drReset(){
   dr.notes = dr.base.map(n => ({...n, t:n.t + dr.shift, end:n.end && n.end + dr.shift, done:0, hits:0}));
   dr.total = dr.notes.reduce((a,n) => a + (n.type === "roll" ? 0 : n.big ? 2 : 1), 0) || 1;
-  Object.assign(dr, {sum:0, rolls:0, combo:0, maxCombo:0, life:1000, fx:null, big:null, flash:[], flying:[], count:0,
+  Object.assign(dr, {parts:[], shock:[], boom:0, banner:null, sum:0, rolls:0, combo:0, maxCombo:0, life:1000, fx:null, big:null, flash:[], flying:[], count:0,
     counts:{PERFECT:0, GREAT:0, GOOD:0, MISS:0}});
 }
 const drScore = () => Math.round(1e6*dr.sum/dr.total) + dr.rolls*100;
@@ -2552,6 +2606,83 @@ function drSe(type){
   out.gain.setValueAtTime((type === "don" ? .6 : .18)*vol, now); out.gain.exponentialRampToValueAtTime(.001, now + len);
   o.start(now); o.stop(now + len);
 }
+// 演出の強さ: 0=控えめ 1=標準 2=派手
+const drLv = () => cfg.calm ? 0 : Number(cfg.drFx);
+const DR_RAINBOW = ["#ff4d6d","#ffb02e","#fff35c","#5dff9b","#4fd8ff","#b784ff"];
+function drBurst(x, y, n, colors, speed){
+  const now = performance.now(), k = [0, .5, 1][drLv()];
+  for (let i = 0; i < n*k; i++){
+    const a = Math.random()*Math.PI*2, v = speed*(.35 + Math.random()*.65);
+    dr.parts.push({x, y, vx:Math.cos(a)*v, vy:Math.sin(a)*v - speed*.3, at:now, life:420 + Math.random()*420, color:colors[i % colors.length], size:2 + Math.random()*3.5});
+  }
+  if (dr.parts.length > 320) dr.parts.splice(0, dr.parts.length - 320);
+}
+function drRing(x, y, color, max, dur, width){ if (drLv()) dr.shock.push({x, y, color, max, dur, width, at:performance.now()}); }
+function drCelebrate(n, weight){
+  const G = drGeo(), gold = weight === 1;
+  const colors = n.big || dr.combo >= 30 ? DR_RAINBOW : gold ? ["#fff35c","#ffffff","#ffb02e"] : n.type === "don" ? ["#ff6a5c","#ffd0a8"] : ["#5cc8ff","#d6f2ff"];
+  drBurst(G.hx, G.ly, n.big ? 70 : gold ? 28 : 16, colors, n.big ? 420 : 280);
+  drRing(G.hx, G.ly, colors[0], G.R*(n.big ? 6 : 3.6), 380, n.big ? 9 : 5);
+  drRing(G.W/2, G.H, n.type === "don" ? "#ff6a5c" : "#5cc8ff", G.W*(n.big ? .62 : .5), 360, n.big ? 12 : 6);
+  if (n.big) dr.boom = performance.now();
+  if (dr.combo && dr.combo % 25 === 0){   // コンボの節目は花火
+    dr.banner = {text:dr.combo + " COMBO!", at:performance.now()};
+    for (const f of [.2,.5,.8]){ drBurst(G.W*f, G.H*.3, 45, DR_RAINBOW, 360); drRing(G.W*f, G.H*.3, "#fff35c", G.W*.16, 550, 4); }
+  }
+}
+function drBack(c, now, t, beat){
+  const {W, H, ly} = dr.geo, lv = drLv(), pulse = Math.pow(1 - (((beat % 1) + 1) % 1), 3), fever = dr.combo >= 30;
+  if (!lv){ if (!cfg.calm) beatNet(c, W/2, H*.4, H*.98, W*.48, beat, .3); return; }
+  c.save(); c.globalCompositeOperation = "lighter";
+  haze(c, W/2, H, W*.65, fever ? `rgba(190,60,200,${.25 + .3*pulse})` : `rgba(30,90,255,${.22 + .26*pulse})`);
+  haze(c, 0, H*.5, W*.35, `rgba(230,50,70,${.1 + .18*pulse})`);
+  haze(c, W, H*.5, W*.35, `rgba(40,170,255,${.1 + .18*pulse})`);
+  // 左右から振れるサーチライト
+  const sec = t;
+  for (let i = 0; i < (lv === 2 ? 4 : 2); i++){
+    const left = i % 2 === 0, x = left ? W*(.04 + .1*(i > 1)) : W*(.96 - .1*(i > 1));
+    const angle = -Math.PI/2 + (left ? 1 : -1)*(.45 + .35*Math.sin(sec*(1.3 + i*.35) + i));
+    const col = fever ? DR_RAINBOW[(Math.floor(beat) + i*2 + 600) % 6] : left ? "#ff4d6d" : "#4fd8ff";
+    c.globalAlpha = .1 + .14*pulse;
+    c.fillStyle = col; c.beginPath(); c.moveTo(x, H);
+    c.lineTo(x + Math.cos(angle - .07)*H*1.6, H + Math.sin(angle - .07)*H*1.6);
+    c.lineTo(x + Math.cos(angle + .07)*H*1.6, H + Math.sin(angle + .07)*H*1.6); c.closePath(); c.fill();
+  }
+  // 舞い上がる光の粒
+  for (let i = 0; i < (lv === 2 ? 40 : 18); i++){
+    const p = ((now/1000*(.08 + (i % 5)*.025) + i*.137) % 1);
+    c.globalAlpha = .6*(1 - p); c.fillStyle = DR_RAINBOW[i % 6];
+    c.fillRect(((i*97.3) % 101)/101*W, H*(1 - p), 3, 3);
+  }
+  c.restore();
+  beatNet(c, W/2, H*.36, H*.98, W*.48, beat, lv === 2 ? .7 : .45);
+}
+function drFront(c, now){
+  const {W, H, ly} = dr.geo;
+  c.save(); c.globalCompositeOperation = "lighter";
+  dr.shock = dr.shock.filter(o => now - o.at < o.dur);
+  for (const o of dr.shock){
+    const p = (now - o.at)/o.dur;
+    c.globalAlpha = (1 - p)*.8; c.strokeStyle = o.color; c.lineWidth = o.width*(1 - p) + 1;
+    c.beginPath(); c.arc(o.x, o.y, Math.max(1, o.max*(1 - (1-p)*(1-p))), 0, 7); c.stroke();
+  }
+  dr.parts = dr.parts.filter(q => now - q.at < q.life);
+  for (const q of dr.parts){
+    const a = (now - q.at)/1000, left = 1 - (now - q.at)/q.life;
+    const x = q.x + q.vx*a, y = q.y + q.vy*a + 260*a*a;
+    c.globalAlpha = left; c.strokeStyle = q.color; c.lineWidth = q.size*left + .5;
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x - q.vx*.035, y - (q.vy + 520*a)*.035); c.stroke();
+  }
+  // 大きいノーツ: 画面全体がうっすら光る
+  if (now - dr.boom < 260){ c.globalAlpha = .16*(1 - (now - dr.boom)/260); c.fillStyle = "#ffe9a8"; c.fillRect(0,0,W,H); }
+  c.restore();
+  if (dr.banner && now - dr.banner.at < 900){
+    const p = (now - dr.banner.at)/900, k = 1 + Math.max(0, .18 - p)*4;
+    c.save(); c.translate(W/2, H*.25); c.scale(k, k); c.globalAlpha = p > .7 ? (1 - p)/.3 : 1;
+    c.font = "italic 900 34px -apple-system,sans-serif"; c.lineWidth = 7; c.strokeStyle = "#6a1b9a"; c.strokeText(dr.banner.text, 0, 0);
+    c.fillStyle = "#fff35c"; c.fillText(dr.banner.text, 0, 0); c.restore();
+  }
+}
 function drJudge(n, name, weight, color){
   dr.counts[name]++;
   dr.life = Math.max(0, Math.min(1000, dr.life + LIFE[name]));
@@ -2559,6 +2690,7 @@ function drJudge(n, name, weight, color){
   else {
     n.done = 1; dr.sum += weight; dr.maxCombo = Math.max(dr.maxCombo, ++dr.combo);
     dr.flying.push({type:n.type, big:n.big, at:performance.now()});
+    drCelebrate(n, weight);
   }
   dr.fx = {name, color, at:performance.now()};
 }
@@ -2567,7 +2699,11 @@ function drHit(type, t){
   // 大きいノーツの2打目(もう片方の手)
   if (dr.big && dr.big.type === type && now - dr.big.at < 90){ dr.sum += dr.big.weight; dr.big = null; return; }
   const roll = dr.notes.find(n => n.type === "roll" && t >= n.t - .08 && t <= n.end + .05);
-  if (roll){ roll.hits++; dr.rolls++; return; }
+  if (roll){
+    roll.hits++; dr.rolls++;
+    const G = drGeo(); drBurst(G.hx, G.ly, 14, DR_RAINBOW, 320); drRing(G.hx, G.ly, DR_RAINBOW[roll.hits % 6], G.R*3, 300, 5);
+    return;
+  }
   const n = dr.notes.find(n => !n.done && n.type === type && Math.abs(t - n.t) <= WIN[2][1]);
   if (!n) return;
   const w = windowOf(t - n.t);
@@ -2607,20 +2743,28 @@ function drDraw(t, now){
   c.setTransform(r,0,0,r,0,0); c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
   c.fillStyle = "#03051a"; c.fillRect(0,0,W,H);
   const beat = (t - cfg.offset)*cfg.bpm/60;
-  if (!cfg.calm) beatNet(c, W/2, H*.4, H*.98, W*.48, beat, .3);
+  drBack(c, now, t, beat);
   const lh = R*3.2, approach = 2.4 - cfg.speed*.2, X = time => hx + (time - t)/approach*(W - hx);
-  c.fillStyle = "#11163a"; c.fillRect(0, ly - lh/2, W, lh);
-  c.fillStyle = "#378add"; c.fillRect(0, ly - lh/2, W, 2); c.fillRect(0, ly + lh/2 - 2, W, 2);
+  const lv = drLv(), fever = lv && dr.combo >= 30, pulse = Math.pow(1 - (((beat % 1) + 1) % 1), 3);
+  c.fillStyle = "rgba(17,22,58,.9)"; c.fillRect(0, ly - lh/2, W, lh);
+  let edge = "#378add";
+  if (fever){ edge = c.createLinearGradient(0,0,W,0); DR_RAINBOW.forEach((col, i) => edge.addColorStop(i/5, col)); }
+  c.fillStyle = edge; for (const y of [ly - lh/2, ly + lh/2 - 4]) c.fillRect(0, y, W, fever ? 4 : 2);
+  if (lv){ c.globalAlpha = .15 + .35*pulse; c.fillRect(0, ly - lh/2 - 6, W, 6); c.fillRect(0, ly + lh/2, W, 6); c.globalAlpha = 1; }
   const circle = (x, y, rad, fill, stroke, w) => { c.beginPath(); c.arc(x,y,rad,0,7); if (fill){ c.fillStyle = fill; c.fill(); } if (stroke){ c.strokeStyle = stroke; c.lineWidth = w; c.stroke(); } };
   // 小節線と判定位置
   const bar = 240/cfg.bpm;
   c.fillStyle = "rgba(255,255,255,.22)";
   for (let b = cfg.offset + Math.ceil((t - cfg.offset)/bar)*bar; X(b) < W; b += bar) c.fillRect(X(b), ly - lh/2, 1, lh);
   circle(hx, ly, R*1.4, null, "rgba(255,255,255,.35)", 2); circle(hx, ly, R, null, "#fff", 3);
+  if (lv){
+    circle(hx, ly, R*(1.5 + .25*pulse), null, fever ? DR_RAINBOW[(Math.floor(beat) + 600) % 6] : "#fff35c", 2 + 3*pulse);
+  }
   const color = type => type === "don" ? "#e8473f" : "#3a8fe6";
   c.textAlign = "center"; c.textBaseline = "middle";
   const note = (x, y, type, big, a) => {
     const rad = big ? R*1.4 : R;
+    if (lv){ c.globalAlpha = a*(.28 + .22*pulse); circle(x, y, rad*1.35, big ? "#fff35c" : color(type)); }
     c.globalAlpha = a; circle(x, y, rad, color(type), "#fff", 3);
     c.fillStyle = "#fff"; c.font = `800 ${Math.round(rad*.62)}px -apple-system,sans-serif`; c.fillText(type === "don" ? "ドン" : "カッ", x, y);
     c.globalAlpha = 1;
@@ -2644,7 +2788,13 @@ function drDraw(t, now){
   for (const f of dr.flying){ const p = (now - f.at)/320; note(hx + p*W*.18, ly - Math.sin(p*Math.PI*.7)*R*2.4, f.type, f.big, 1 - p); }
   // 太鼓(外側=カッ、内側=ドン)
   const dome = (rx, ry, fill) => { c.beginPath(); c.ellipse(W/2, H, rx, ry, 0, Math.PI, 2*Math.PI); c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = "#e6f1fb"; c.lineWidth = 3; c.stroke(); };
+  const hit = dr.flash.length ? Math.max(0, 1 - (now - dr.flash[dr.flash.length-1].at)/120) : 0;
+  c.save(); c.translate(W/2, H); c.scale(1 + (lv ? .035*hit : 0), 1 - (lv ? .045*hit : 0)); c.translate(-W/2, -H);
   dome(ox, oy, "#174f8c"); dome(fx, fy, "#8f2a2a");
+  if (lv){
+    c.globalAlpha = .25 + .6*pulse; c.strokeStyle = fever ? DR_RAINBOW[(Math.floor(beat) + 600) % 6] : "#fff35c"; c.lineWidth = 3 + 4*pulse;
+    c.beginPath(); c.ellipse(W/2, H, ox + 7, oy + 7, 0, Math.PI, 2*Math.PI); c.stroke(); c.globalAlpha = 1;
+  }
   dr.flash = dr.flash.filter(f => now - f.at < 150);
   for (const f of dr.flash){
     c.save(); c.beginPath(); c.rect(f.left ? 0 : W/2, top - 20, W/2, H); c.clip();
@@ -2653,11 +2803,12 @@ function drDraw(t, now){
     else { c.ellipse(W/2, H, ox, oy, 0, Math.PI, 2*Math.PI); c.ellipse(W/2, H, fx, fy, 0, 2*Math.PI, Math.PI, true); }
     c.fillStyle = f.type === "don" ? "#ffb0a0" : "#a8dcff"; c.fill(); c.restore();
   }
+  c.restore();
   c.fillStyle = "#fff"; c.font = "800 22px -apple-system,sans-serif"; c.fillText("ドン", W/2, H - fy*.32);
   c.fillStyle = "#9fd0ff"; c.fillText("カッ", Math.max(34, (W/2 - ox)/2 + 8), H - 44); c.fillText("カッ", W - Math.max(34, (W/2 - ox)/2 + 8), H - 44);
   // 判定・コンボ
   const my = ly + lh/2 + 16;
-  if (dr.fx && now - dr.fx.at < 500){ c.fillStyle = dr.fx.color; c.font = "800 20px -apple-system,sans-serif"; c.fillText(dr.fx.name, hx, my); }
+  if (dr.fx && now - dr.fx.at < 500){ const k = lv ? 1 + Math.max(0, 1 - (now - dr.fx.at)/140)*.5 : 1; c.fillStyle = dr.fx.color; c.font = `italic 900 ${Math.round((lv ? 24 : 20)*k)}px -apple-system,sans-serif`; c.fillText(dr.fx.name, hx, my); }
   if (dr.combo > 1){ c.fillStyle = "#fff"; c.font = "italic 800 22px -apple-system,sans-serif"; c.fillText(dr.combo + " COMBO", W/2, my); }
   const roll = dr.notes.find(n => n.type === "roll" && !n.done && t >= n.t && t <= n.end);
   if (roll && roll.hits){ c.fillStyle = "#ffe66d"; c.font = "800 24px -apple-system,sans-serif"; c.fillText(roll.hits + "連打!", W*.75, my); }
@@ -2669,6 +2820,7 @@ function drDraw(t, now){
   c.fillStyle = dr.life <= 300 ? "#ff3b6b" : "#6fe3d0"; c.fillRect(gx, 14, gw*dr.life/1000, 8);
   c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(0, 0, W*Math.min(1, Math.max(0, t/dr.src.duration())), 2);
   c.textAlign = "center";
+  drFront(c, now);
   if (dr.state === "count"){ c.fillStyle = "#fff"; c.font = "800 56px -apple-system,sans-serif"; c.fillText(String(Math.max(1, Math.ceil((dr.count - now)/800))), W/2, ly); }
 }
 $("drPause").onclick = drPauseGame;
